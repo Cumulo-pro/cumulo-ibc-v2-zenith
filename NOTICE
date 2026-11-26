@@ -1,0 +1,6 @@
+Cumulo IBC v2 · XRPL EVM Testnet <-> Zenith Testnet
+Copyright 2026 Cumulo
+
+Portions of scripts/ are adapted from cosmos/ibc-zenith-poc
+(https://github.com/cosmos/ibc-zenith-poc), licensed under the Apache License 2.0.
+The IBC CLI (https://github.com/cosmos/ibc) is licensed under the Apache License 2.0.

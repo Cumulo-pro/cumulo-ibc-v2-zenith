@@ -1,0 +1,36 @@
+# 7. Running as services
+
+Three systemd units, all running as `ibcv2`, with restart on failure and resource limits. Install them from an admin user.
+
+| Unit | Runs | Limits |
+| --- | --- | --- |
+| `ibc-zxrpl-relayer` | `ibc relayer run` (relayer + attestors) | 2 GB RAM, 1 CPU |
+| `ibc-zxrpl-watcher` | `08-zenith-watcher.sh run`; starts 15 s after the relayer and restarts with it | 256 MB |
+| `ibc-zxrpl-exporter` | `ibcv2_exporter.py` on `127.0.0.1:18090` | 256 MB |
+
+First stop the processes started by hand (two active relayers on one database are not supported):
+
+```bash
+./scripts/08-zenith-watcher.sh stop && ./scripts/05-relayer.sh stop
+```
+
+Then, as admin:
+
+```bash
+sudo cp /home/ibcv2/cumulo-zxrpl/systemd/*.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ibc-zxrpl-relayer ibc-zxrpl-watcher ibc-zxrpl-exporter
+```
+
+Check:
+
+```bash
+pgrep -u ibcv2 -af 'relayer run|zenith-watcher'      # exactly one of each
+systemctl status ibc-zxrpl-relayer ibc-zxrpl-watcher ibc-zxrpl-exporter --no-pager | grep -E '●|Active'
+journalctl -u ibc-zxrpl-relayer -n 40 --no-pager | grep -E 'readiness|Subscribed|level=ERROR'
+journalctl -u ibc-zxrpl-watcher -f
+```
+
+From here on use `systemctl`, not the `start`/`stop` commands of scripts 05 and 08.
+
+→ Next: [Metrics and dashboard](08-metrics.md)

@@ -1,0 +1,20 @@
+[Unit]
+Description=Cumulo IBC v2 lab Zenith watcher (relays Zenith sends by tx hash)
+After=ibc-zxrpl-relayer.service
+Requires=ibc-zxrpl-relayer.service
+PartOf=ibc-zxrpl-relayer.service
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2/cumulo-zxrpl
+ExecStartPre=/bin/sleep 15
+ExecStart=/home/ibcv2/cumulo-zxrpl/scripts/08-zenith-watcher.sh run
+Restart=always
+RestartSec=15
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

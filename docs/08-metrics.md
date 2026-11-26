@@ -1,0 +1,37 @@
+# 8. Metrics and dashboard
+
+The CLI at the PoC commit exposes no metrics, so this repo includes its own exporter. It uses only the Python standard library and reads:
+
+- the relayer SQLite database (`~/.ibc-zxrpl/ibc.db`, read-only, table `packets`),
+- both chains over JSON-RPC,
+- the watcher state files,
+- `systemctl is-active` for the units.
+
+It collects every 30 s and serves `/metrics` and `/health` on `127.0.0.1:18090`.
+
+```bash
+python3 scripts/ibcv2_exporter.py once | grep -v '^#'   # one collection, no server
+```
+
+## Metrics
+
+| Group | Metrics |
+| --- | --- |
+| Packets | `ibcv2_packets{src,dst,client,status}`, `ibcv2_packets_pending`, `ibcv2_oldest_pending_seconds`, `ibcv2_last_packet_timestamp_seconds` |
+| Latency | `ibcv2_last_packet_recv_seconds`, `ibcv2_last_packet_ack_seconds`, `ibcv2_avg_packet_ack_seconds` (last 20) |
+| Chains | `ibcv2_chain_up`, `ibcv2_chain_height`, `ibcv2_rpc_latency_seconds` |
+| Wallets | `ibcv2_wallet_balance{chain,wallet,address,denom}` |
+| Watcher | `ibcv2_watcher_last_block`, `ibcv2_watcher_lag_blocks`, `ibcv2_watcher_state_age_seconds`, `ibcv2_watcher_retry_queue` |
+| Services | `ibcv2_service_up{service}`, `ibcv2_db_up`, `ibcv2_exporter_last_collect_timestamp_seconds` |
+
+The exporter sends its own User-Agent: the Zenith RPC rejects the default Python one.
+
+## Public endpoint
+
+[`nginx/ibcv2-metrics.conf`](../nginx/ibcv2-metrics.conf) publishes `/metrics` and `/health` over HTTPS, following the same pattern as the Hermes metrics endpoint. Deploy the port 80 block first, get the certificate with `certbot certonly --nginx`, then add the 443 block. The `Access-Control-Allow-Origin` header is needed because the dashboard reads the metrics from the browser.
+
+## Dashboard
+
+[`dashboard/ibcv2-section.html`](../dashboard/ibcv2-section.html) is a self-contained section (Tailwind + plain JS) that parses the Prometheus text and shows service status, routes and packets, wallet health (testnet thresholds: ZTH low < 0.15, critical < 0.05; XRP low < 1.5, critical < 0.5) and deployment details. It refreshes every 30 s and shows "Metrics unavailable" if the endpoint fails.
+
+→ Next: [Findings and troubleshooting](09-findings.md)

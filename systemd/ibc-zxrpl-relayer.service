@@ -1,0 +1,19 @@
+[Unit]
+Description=Cumulo IBC v2 lab relayer + attestors (XRPL EVM Testnet <-> Zenith Testnet)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2
+ExecStart=/home/ibcv2/ibc-zenith-poc/bin/ibc --home /home/ibcv2/.ibc-zxrpl relayer run
+Restart=always
+RestartSec=10
+MemoryMax=2G
+CPUQuota=100%
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

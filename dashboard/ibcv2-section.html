@@ -1,0 +1,149 @@
+<!-- ============================================================
+     IBC v2 experimental section · XRPL EVM Testnet <-> Zenith Testnet
+     Drop into services/ibc/index.php where the section should appear.
+     Requires Tailwind (already on the page). Reads Prometheus text
+     from https://ibcv2-metrics.cumulo.me/metrics every 30 s.
+     ============================================================ -->
+<section id="ibcv2" class="scroll-mt-24 my-12">
+  <div class="flex flex-wrap items-center gap-3 mb-2">
+    <span class="text-xs font-semibold uppercase tracking-wider px-2 py-1 rounded" style="background:#FFA500;color:#060502">IBC v2 · Experimental</span>
+    <span class="text-xs px-2 py-1 rounded border border-gray-600 text-gray-300">Testnet</span>
+    <span id="ibcv2-updated" class="text-xs text-gray-400 ml-auto">Checking…</span>
+  </div>
+  <h2 class="text-2xl font-bold text-white">XRPL EVM Testnet ↔ Zenith Testnet</h2>
+  <p class="text-sm text-gray-400 mt-1 max-w-3xl">
+    Independent IBC v2 route operated by Cumulo: Solidity IBC stack on both chains, attestation light clients
+    with a 2-of-3 attestor quorum, IFT token transfers. Zenith is the EVM layer of the Canton Network.
+    Not affiliated with the official Zenith IBC pilot.
+  </p>
+
+  <!-- Status cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+    <div class="rounded-xl p-4 border border-gray-700 bg-black/30"><div class="text-xs text-gray-400">Relayer (IBC CLI)</div><div id="ibcv2-relayer" class="text-lg font-semibold mt-1">…</div></div>
+    <div class="rounded-xl p-4 border border-gray-700 bg-black/30"><div class="text-xs text-gray-400">Zenith watcher</div><div id="ibcv2-watcher" class="text-lg font-semibold mt-1">…</div><div id="ibcv2-watcher-sub" class="text-xs text-gray-500 mt-1"></div></div>
+    <div class="rounded-xl p-4 border border-gray-700 bg-black/30"><div class="text-xs text-gray-400">XRPL EVM Testnet RPC</div><div id="ibcv2-chain-xrplevm-testnet" class="text-lg font-semibold mt-1">…</div><div id="ibcv2-chain-xrplevm-testnet-sub" class="text-xs text-gray-500 mt-1"></div></div>
+    <div class="rounded-xl p-4 border border-gray-700 bg-black/30"><div class="text-xs text-gray-400">Zenith Testnet RPC</div><div id="ibcv2-chain-zenith-testnet" class="text-lg font-semibold mt-1">…</div><div id="ibcv2-chain-zenith-testnet-sub" class="text-xs text-gray-500 mt-1"></div></div>
+  </div>
+
+  <!-- Routes -->
+  <div class="overflow-x-auto mt-6 rounded-xl border border-gray-700">
+    <table class="min-w-full text-sm">
+      <thead class="bg-black/40 text-gray-400 text-xs uppercase">
+        <tr><th class="text-left px-4 py-3">Direction</th><th class="text-right px-4 py-3">Completed</th><th class="text-right px-4 py-3">Pending</th>
+            <th class="text-right px-4 py-3">Last recv</th><th class="text-right px-4 py-3">Last full cycle</th><th class="text-right px-4 py-3">Avg cycle</th><th class="text-right px-4 py-3">Last packet</th></tr>
+      </thead>
+      <tbody id="ibcv2-routes" class="divide-y divide-gray-800 text-gray-200">
+        <tr><td class="px-4 py-3" colspan="7">Checking…</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-xs text-gray-500 mt-2">Full cycle = send → recv → ack. XRPL EVM → Zenith is auto-relayed over websocket; Zenith → XRPL EVM is relayed by Cumulo's watcher (Zenith has no public websocket).</p>
+
+  <!-- Wallets -->
+  <h3 class="text-lg font-semibold text-white mt-8">Wallet health</h3>
+  <div id="ibcv2-wallets" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-3"><div class="text-gray-400 text-sm">Checking…</div></div>
+
+  <!-- Deployment -->
+  <details class="mt-6 text-sm text-gray-400">
+    <summary class="cursor-pointer text-gray-300">Deployment details</summary>
+    <div class="mt-3 space-y-1 font-mono text-xs break-all">
+      <div>Client: link-1449000-936485 · attestation light client · 2-of-3 attestors per side</div>
+      <div>ICS26 router (both chains): 0x538c3b21e406bC9FeADdf4a4F88DEa51f72d6188</div>
+      <div>Light client (both chains): 0x35D6CB3A15B79D13603FC5CEfF1dB27cc177201e</div>
+      <div>IFT token CIT (both chains): 0x8e7F65f68EB006a611676F61Bd1F090465E30CB1</div>
+      <div>Metrics: <a class="underline" style="color:#FFA500" href="https://ibcv2-metrics.cumulo.me/metrics" target="_blank" rel="noopener">ibcv2-metrics.cumulo.me/metrics</a></div>
+    </div>
+  </details>
+</section>
+
+<script>
+(() => {
+  const URL_ = "https://ibcv2-metrics.cumulo.me/metrics";
+  const NAMES = { "xrplevm-testnet": "XRPL EVM", "zenith-testnet": "Zenith" };
+  // Wallet thresholds (testnet): [critical below, low below]
+  const LIMITS = { XRP: [0.5, 1.5], ZTH: [0.05, 0.15] };
+  const OK = "#22c55e", WARN = "#FFA500", BAD = "#ef4444";
+  const $ = id => document.getElementById(id);
+  const dot = (c, t) => `<span style="color:${c}">●</span> ${t}`;
+  const secs = s => s == null ? "–" : (s < 120 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
+  const ago = ts => { if (!ts) return "–"; const d = Date.now() / 1000 - ts;
+    return d < 90 ? `${Math.round(d)} s ago` : d < 5400 ? `${Math.round(d / 60)} min ago` : d < 172800 ? `${Math.round(d / 3600)} h ago` : `${Math.round(d / 86400)} d ago`; };
+
+  function parse(text) {
+    const out = [];
+    for (const line of text.split("\n")) {
+      if (!line || line[0] === "#") continue;
+      const m = line.match(/^([a-zA-Z_:][\w:]*)(?:\{([^}]*)\})?\s+(\S+)/);
+      if (!m) continue;
+      const labels = {};
+      (m[2] || "").replace(/(\w+)="((?:[^"\\]|\\.)*)"/g, (_, k, v) => (labels[k] = v));
+      out.push({ name: m[1], labels, value: parseFloat(m[3]) });
+    }
+    return out;
+  }
+  const pick = (ms, name, f = () => true) => ms.filter(m => m.name === name && f(m.labels));
+  const one = (ms, name, f) => (pick(ms, name, f)[0] || {}).value;
+
+  function render(ms) {
+    const up = s => one(ms, "ibcv2_service_up", l => l.service === s) === 1;
+    $("ibcv2-relayer").innerHTML = up("ibc-zxrpl-relayer") ? dot(OK, "Running") : dot(BAD, "Down");
+    const lag = one(ms, "ibcv2_watcher_lag_blocks"), age = one(ms, "ibcv2_watcher_state_age_seconds"), retry = one(ms, "ibcv2_watcher_retry_queue") || 0;
+    const wOk = up("ibc-zxrpl-watcher") && (age == null || age < 120);
+    $("ibcv2-watcher").innerHTML = wOk ? dot(retry ? WARN : OK, retry ? `${retry} retrying` : "Running") : dot(BAD, "Down");
+    $("ibcv2-watcher-sub").textContent = lag != null ? `${lag} blocks behind head` : "";
+
+    for (const c of Object.keys(NAMES)) {
+      const isUp = one(ms, "ibcv2_chain_up", l => l.chain === c) === 1;
+      $(`ibcv2-chain-${c}`).innerHTML = isUp ? dot(OK, "Synced") : dot(BAD, "Unreachable");
+      const h = one(ms, "ibcv2_chain_height", l => l.chain === c), lat = one(ms, "ibcv2_rpc_latency_seconds", l => l.chain === c);
+      $(`ibcv2-chain-${c}-sub`).textContent = h ? `#${h.toLocaleString("en-US")} · ${Math.round(lat * 1000)} ms` : "";
+    }
+
+    const routes = {};
+    for (const m of ms.filter(m => m.name.startsWith("ibcv2_") && m.labels.src && m.labels.dst)) {
+      const k = `${m.labels.src}|${m.labels.dst}`; const r = routes[k] ||= { src: m.labels.src, dst: m.labels.dst, done: 0 };
+      if (m.name === "ibcv2_packets" && /COMPLETE|SUCCEED/i.test(m.labels.status)) r.done += m.value;
+      if (m.name === "ibcv2_packets_pending") r.pending = m.value;
+      if (m.name === "ibcv2_oldest_pending_seconds") r.oldest = m.value;
+      if (m.name === "ibcv2_last_packet_recv_seconds") r.recv = m.value;
+      if (m.name === "ibcv2_last_packet_ack_seconds") r.ack = m.value;
+      if (m.name === "ibcv2_avg_packet_ack_seconds") r.avg = m.value;
+      if (m.name === "ibcv2_last_packet_timestamp_seconds") r.last = m.value;
+    }
+    const rows = Object.values(routes).sort((a, b) => a.src.localeCompare(b.src));
+    $("ibcv2-routes").innerHTML = rows.length ? rows.map(r => {
+      const pc = r.pending ? (r.oldest > 900 ? BAD : WARN) : OK;
+      return `<tr><td class="px-4 py-3 font-medium">${NAMES[r.src] || r.src} → ${NAMES[r.dst] || r.dst}</td>
+        <td class="px-4 py-3 text-right">${r.done}</td>
+        <td class="px-4 py-3 text-right" style="color:${pc}">${r.pending || 0}${r.pending ? ` (${secs(r.oldest)})` : ""}</td>
+        <td class="px-4 py-3 text-right">${secs(r.recv)}</td><td class="px-4 py-3 text-right">${secs(r.ack)}</td>
+        <td class="px-4 py-3 text-right">${secs(r.avg)}</td><td class="px-4 py-3 text-right text-gray-400">${ago(r.last)}</td></tr>`;
+    }).join("") : `<tr><td class="px-4 py-3" colspan="7">No packets yet</td></tr>`;
+
+    const wallets = pick(ms, "ibcv2_wallet_balance").sort((a, b) => (a.labels.wallet + a.labels.chain).localeCompare(b.labels.wallet + b.labels.chain));
+    $("ibcv2-wallets").innerHTML = wallets.map(w => {
+      const [crit, low] = LIMITS[w.labels.denom] || [0, 0];
+      const [c, t] = w.value < crit ? [BAD, "Critical"] : w.value < low ? [WARN, "Low"] : [OK, "Funded"];
+      const a = w.labels.address;
+      return `<div class="rounded-xl p-4 border border-gray-700 bg-black/30">
+        <div class="text-xs text-gray-400 capitalize">${w.labels.wallet} · ${NAMES[w.labels.chain] || w.labels.chain}</div>
+        <div class="text-lg font-semibold mt-1 text-white">${w.value.toFixed(4)} ${w.labels.denom}</div>
+        <div class="text-xs mt-1">${dot(c, t)} <span class="text-gray-500 font-mono">${a.slice(0, 6)}…${a.slice(-4)}</span></div></div>`;
+    }).join("");
+
+    const ts = one(ms, "ibcv2_exporter_last_collect_timestamp_seconds");
+    $("ibcv2-updated").textContent = ts ? `Updated ${ago(ts)}` : "";
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(URL_, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      render(parse(await r.text()));
+    } catch (e) {
+      $("ibcv2-updated").innerHTML = `<span style="color:${BAD}">Metrics unavailable</span>`;
+    }
+  }
+  load(); setInterval(load, 30000);
+})();
+</script>

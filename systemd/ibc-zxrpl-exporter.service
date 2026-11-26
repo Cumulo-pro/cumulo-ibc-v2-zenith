@@ -1,0 +1,19 @@
+[Unit]
+Description=Cumulo IBC v2 lab Prometheus exporter (XRPL EVM Testnet <-> Zenith Testnet)
+After=ibc-zxrpl-relayer.service
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2/cumulo-zxrpl
+Environment=LISTEN=127.0.0.1:18090
+Environment=INTERVAL=30
+ExecStart=/usr/bin/python3 /home/ibcv2/cumulo-zxrpl/scripts/ibcv2_exporter.py
+Restart=always
+RestartSec=10
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
