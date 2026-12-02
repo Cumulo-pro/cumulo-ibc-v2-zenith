@@ -1,0 +1,30 @@
+[Unit]
+Description=Cumulo IBC v2 route v2 Prometheus exporter (current CLI + Cosmos KMS)
+After=network-online.target ibc-zxrpl-v2-relayer.service
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2/cumulo-zxrpl
+Environment=IBC_HOME=/home/ibcv2/.ibc-zxrpl-v2
+Environment=IBC_BIN=/home/ibcv2/ibc-current/src/cli/bin/ibc
+Environment=LOG_DIR=/home/ibcv2/cumulo-zxrpl/logs-v2
+Environment=LISTEN=127.0.0.1:18092
+Environment=INTERVAL=30
+Environment=WALLETS=deployer,relayer-v2
+Environment=SERVICES=ibc-zxrpl-v2-relayer,ibc-zxrpl-v2-watcher,ibc-zxrpl-v2-canary.timer,ibc-zxrpl-zenith-proxy
+Environment=XRPL_RPC=http://127.0.0.1:8542
+Environment=ZENITH_RPC=http://127.0.0.1:18547
+Environment=CLI_METRICS=http://127.0.0.1:18091/metrics
+# quorum view (/attestors.json): on-chain threshold per chain and the signer kind of remote attestors
+Environment=QUORUM=1449000=2,936485=2
+Environment=ATTESTOR_SIGNERS=attestor-1449000-1=kms
+ExecStart=/usr/bin/python3 /home/ibcv2/cumulo-zxrpl/scripts/ibcv2_exporter.py
+Restart=always
+RestartSec=10
+MemoryMax=128M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

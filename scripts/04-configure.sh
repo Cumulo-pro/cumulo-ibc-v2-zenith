@@ -22,5 +22,12 @@ say "Merging into $CFG"
 { sed -n '1,/^chains:/p' "$CFG" | sed '$d'; cat "$TMP/rendered.yml"; sed -n '/^signers:/,$p' "$CFG"; } > "$TMP/merged.yml"
 mv "$TMP/merged.yml" "$CFG"
 
+# render-config drops relayer.chainOverrides. Zenith suggests a ~500 Gwei tip
+# while accepting 1 Gwei, so cap it again (see docs/09-findings.md).
+if ! grep -q 'chainOverrides' "$CFG"; then
+  sed -i "/^relayer:$/a\\  chainOverrides:\\n    - chainId: \"$B\"\\n      evm:\\n        gasTipCapMultiplier: 0.002\\n        gasFeeCapMultiplier: 0.004" "$CFG"
+  ok "gas multipliers set for chain $B"
+fi
+
 say "Validating against both live chains"
 ibc config validate --live --strict

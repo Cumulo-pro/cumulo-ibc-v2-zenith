@@ -1,0 +1,22 @@
+[Unit]
+Description=IBC v2 standalone attestor (testnet route v2: attestor-1449000-1 via Cosmos KMS, attestor-936485-1)
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+User=ibcattest
+Group=ibcattest
+WorkingDirectory=/var/lib/ibc-attestor
+ExecStart=/usr/local/bin/ibc --home /var/lib/ibc-attestor/.ibc attestor run
+Restart=always
+RestartSec=10
+MemoryMax=256M
+CPUQuota=50%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ibc-attestor
+
+[Install]
+WantedBy=multi-user.target

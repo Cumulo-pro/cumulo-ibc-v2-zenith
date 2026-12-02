@@ -16,15 +16,31 @@ LOG_DIR = os.environ.get("LOG_DIR", f"{HOME}/cumulo-zxrpl/logs")
 LISTEN = os.environ.get("LISTEN", "127.0.0.1:18090")
 INTERVAL = int(os.environ.get("INTERVAL", "30"))
 LAT_WINDOW = int(os.environ.get("LAT_WINDOW", "20"))
-SERVICES = os.environ.get("SERVICES", "ibc-zxrpl-relayer,ibc-zxrpl-watcher").split(",")
+SERVICES = os.environ.get("SERVICES", "ibc-zxrpl-relayer,ibc-zxrpl-watcher,ibc-zxrpl-canary.timer").split(",")
 CHAINS = {  # chain_id -> (name, rpc, native denom)
     "1449000": ("xrplevm-testnet", os.environ.get("XRPL_RPC", "https://json-rpc.xrpl.cumulo.com.es"), "XRP"),
     "936485": ("zenith-testnet", os.environ.get("ZENITH_RPC", "https://rpc.testnet.zenith.network"), "ZTH"),
 }
 WATCHED_CHAIN = "936485"
+# Optional: re-export selected metrics from the current IBC CLI's own /metrics
+# (signer latency per signer, attestations, event stream health, gas). Empty = off.
+CLI_METRICS = os.environ.get("CLI_METRICS", "")
+CLI_KEEP = re.compile(r"^(?:# (?:HELP|TYPE) )?(signer_operation_\w*|attestation_\w*|attestor_\w*|packet_event_stream_up|"
+                      r"packet_poll_last_success_timestamp_seconds|excessive_relay_latency_total|evm_gas_\w*|latest_height\w*)\b")
+CLI_NOISE = re.compile(r',?otel_scope_(?:name|schema_url|version)="[^"]*"')
 WALLETS = os.environ.get("WALLETS", "deployer,relayer").split(",")
+# Attestor quorum view (needs CLI_METRICS). Threshold per chain, e.g. "1449000=2,936485=2";
+# signer kind per remote attestor, e.g. "attestor-1449000-1=kms" (default: local).
+QUORUM = dict(x.split("=", 1) for x in os.environ.get("QUORUM", "").split(",") if "=" in x)
+ATTESTOR_SIGNERS = dict(x.split("=", 1) for x in os.environ.get("ATTESTOR_SIGNERS", "").split(",") if "=" in x)
+RELAYER_UNIT = os.environ.get("RELAYER_UNIT", next((x for x in SERVICES if "relayer" in x), ""))
+CHAIN_LABEL = {"1449000": "XRPL EVM Testnet", "936485": "Zenith Testnet"}
+ATT_STATE = os.environ.get("ATT_STATE", f"{LOG_DIR}/exporter-attestors.state.json")
+# Planned tests: JSON list of {"start": unix, "end": unix, "note": "..."}; canary runs
+# inside a window are shown as planned and never counted as incidents.
+PLANNED_FILE = os.environ.get("PLANNED_FILE", f"{LOG_DIR}/planned.json")
 
-_cache = {"body": "# no data yet\n", "ts": 0}
+_cache = {"body": "# no data yet\n", "ts": 0, "attestors": None}
 _addr = {}
 
 def esc(v):
@@ -152,6 +168,41 @@ def collect():
     except Exception:
         pass
 
+
+    # --- synthetic round trips (09-canary.sh) ------------------------------------
+    try:
+        runs = []
+        with open(f"{LOG_DIR}/canary.jsonl") as f:
+            for line in f:
+                try: runs.append(json.loads(line))
+                except ValueError: pass
+        if runs:
+            last = max(runs, key=lambda r: r.get("ts", 0))
+            pw = planned_windows()
+            runs = [r for r in runs if r.get("ok") or not planned_note(r, pw)] or runs
+            day = [r for r in runs if now - r.get("ts", 0) <= 86400]
+            okd = sum(1 for r in day if r.get("ok"))
+            g("ibcv2_canary_last_success", "1 if the last synthetic round trip succeeded", [({}, int(bool(last.get("ok"))))])
+            g("ibcv2_canary_last_timestamp_seconds", "Start time of the last synthetic round trip", [({}, int(last.get("ts", 0)))])
+            g("ibcv2_canary_last_leg_seconds", "Duration of each leg of the last synthetic round trip",
+              [({"leg": "xrplevm-to-zenith"}, last["out"]["secs"]), ({"leg": "zenith-to-xrplevm"}, last["ret"]["secs"])])
+            g("ibcv2_canary_runs_24h", "Synthetic round trips in the last 24 h by result",
+              [({"result": "success"}, okd), ({"result": "failure"}, len(day) - okd)])
+            g("ibcv2_canary_success_ratio_24h", "Share of successful synthetic round trips in the last 24 h",
+              [({}, round(okd / len(day), 4) if day else 0)])
+            v = canary_view(canary_runs(), now)
+            g("ibcv2_canary_consecutive_failures", "Failed synthetic round trips in a row, 0 if the last one succeeded",
+              [({}, v["consecutive_failures"])])
+            g("ibcv2_canary_incident_ongoing", "1 if the route is in an incident (last run failed)",
+              [({}, int(v["consecutive_failures"] > 0))])
+            g("ibcv2_canary_incidents_7d", "Incidents (streaks of failed runs) in the last 7 days",
+              [({}, len(v["incidents_7d"]))])
+            g("ibcv2_canary_success_ratio_7d", "Share of successful synthetic round trips in the last 7 days",
+              [({}, round(sum(1 for r in runs if now - r.get("ts", 0) <= 604800 and r.get("ok")) /
+                         max(1, sum(1 for r in runs if now - r.get("ts", 0) <= 604800)), 4))])
+    except FileNotFoundError:
+        pass
+
     # --- services ------------------------------------------------------------------
     svc = []
     for s in SERVICES:
@@ -161,8 +212,207 @@ def collect():
             ok = False
         svc.append(({"service": s}, int(ok)))
     g("ibcv2_service_up", "systemd unit active", svc)
+    if CLI_METRICS:
+        try:
+            with urllib.request.urlopen(CLI_METRICS, timeout=5) as resp:
+                cli = resp.read().decode()
+            kept = [CLI_NOISE.sub("", l).replace("{,", "{") for l in cli.splitlines() if CLI_KEEP.match(l)]
+            L.extend(kept)
+            g("ibcv2_cli_metrics_up", "IBC CLI metrics endpoint readable", [({}, 1)])
+            try:
+                v = attestor_view(cli, now)
+                _cache["attestors"] = v
+                attestor_gauges(g, v)
+            except Exception as e:
+                L.append(f"# attestor view error: {esc(e)[:120]}")
+        except Exception:
+            g("ibcv2_cli_metrics_up", "IBC CLI metrics endpoint readable", [({}, 0)])
     g("ibcv2_exporter_last_collect_timestamp_seconds", "When metrics were last collected", [({}, int(now))])
     return "\n".join(L) + "\n"
+
+def canary_runs():
+    runs = []
+    try:
+        with open(f"{LOG_DIR}/canary.jsonl") as f:
+            for line in f:
+                try: runs.append(json.loads(line))
+                except ValueError: pass
+    except FileNotFoundError:
+        pass
+    return sorted(runs, key=lambda r: r.get("ts", 0))
+
+def canary_view(runs, now, window=7 * 86400, recent=48):
+    """Public JSON for the dashboard: recent runs, current status and incidents.
+    An incident is a streak of consecutive failed runs; it is ongoing until a run succeeds."""
+    def leg(r, k):
+        x = r.get(k) or {}
+        return {"state": x.get("state"), "secs": x.get("secs")}
+    pw = planned_windows()
+    for r in runs:
+        n = planned_note(r, pw)
+        if n: r["_planned"] = n
+    real = [r for r in runs if not (r.get("_planned") and not r.get("ok"))]   # planned failures never count
+    win = [r for r in real if now - r.get("ts", 0) <= window]
+    incidents, cur = [], None
+    for r in win:
+        if not r.get("ok"):
+            if cur is None:
+                cur = {"start": r.get("ts"), "end": None, "failed_runs": 0}
+            cur["failed_runs"] += 1
+        elif cur is not None:
+            cur["end"] = r.get("ts"); incidents.append(cur); cur = None
+    if cur is not None:
+        incidents.append(cur)
+    for i in incidents:
+        i["duration_secs"] = (i["end"] or int(now)) - i["start"]
+        i["ongoing"] = i["end"] is None
+    streak = 0
+    for r in reversed(real):
+        if r.get("ok"): break
+        streak += 1
+    planned_7d = sum(1 for w in pw if any(w["start"] <= r.get("ts", 0) <= w["end"] and now - r.get("ts", 0) <= window
+                                           for r in runs))
+    status = "unknown" if not real else ("ok" if streak == 0 else ("degraded" if streak < 3 else "down"))
+    return {
+        "generated_at": int(now),
+        "status": status,
+        "consecutive_failures": streak,
+        "last_success_ts": next((r.get("ts") for r in reversed(runs) if r.get("ok")), None),
+        "runs": [dict({"ts": r.get("ts"), "ok": bool(r.get("ok")), "out": leg(r, "out"), "ret": leg(r, "ret")},
+                      **({"planned": True, "note": r["_planned"]} if r.get("_planned") else {}))
+                 for r in runs[-recent:]],
+        "incidents_7d": list(reversed(incidents)),
+        "planned_7d": planned_7d,
+    }
+
+def planned_windows():
+    try:
+        with open(PLANNED_FILE) as f:
+            return [w for w in json.load(f) if isinstance(w, dict) and "start" in w and "end" in w]
+    except (FileNotFoundError, ValueError):
+        return []
+
+def planned_note(r, windows):
+    t = r.get("ts", 0)
+    return next((w.get("note") or "Planned test" for w in windows if w["start"] <= t <= w["end"]), None)
+
+PROM = re.compile(r'^(\w+)\{([^}]*)\}\s+(\S+)')
+LAB = re.compile(r'(\w+)="([^"]*)"')
+
+def configured_attestors():
+    """Attestor names and types from the relayer config (attestors: block only; keys live elsewhere)."""
+    out, cur, inside = [], None, False
+    try:
+        lines = open(f"{IBC_HOME}/ibc.yml").read().splitlines()
+    except OSError:
+        return out
+    for l in lines:
+        if re.match(r"^attestors:\s*$", l):
+            inside = True; continue
+        if inside and re.match(r"^\S", l) and not l.startswith("-"):
+            break
+        if not inside:
+            continue
+        if l.startswith("- "):
+            cur = {}; out.append(cur); l = "  " + l[2:]
+        m = re.match(r"^\s+(name|type|chainId):\s*\"?([^\"#\s]+)", l)
+        if m and cur is not None:
+            cur[m.group(1)] = m.group(2)
+    for a in out:
+        if "chainId" not in a:
+            m = re.match(r"attestor-(\d+)-", a.get("name", ""))
+            if m: a["chainId"] = m.group(1)
+    return [a for a in out if a.get("name") and a.get("chainId")]
+
+def relayer_started():
+    if not RELAYER_UNIT:
+        return None
+    try:
+        v = subprocess.run(["systemctl", "show", RELAYER_UNIT, "-p", "ActiveEnterTimestamp", "--value", "--timestamp=unix"],
+                           capture_output=True, text=True, timeout=5).stdout.strip()
+        return int(v.lstrip("@")) if v.lstrip("@").isdigit() else None
+    except Exception:
+        return None
+
+def attestor_view(cli, now):
+    """Quorum margin per chain. Raw CLI counters restart with the relayer, so they describe the
+    attestors in use since the last relayer start; cumulative totals are kept in a state file."""
+    raw = {}   # attestor -> [ok, error] since relayer start
+    for line in cli.splitlines():
+        m = PROM.match(line)
+        if not m or m.group(1) != "attestor_operation_milliseconds_count":
+            continue
+        lab = dict(LAB.findall(m.group(2)))
+        res = "ok" if lab.get("result") == "ok" else "error"
+        raw.setdefault(lab.get("attestor", "?"), [0, 0])[res == "error"] += float(m.group(3))
+    try:
+        st = json.load(open(ATT_STATE))
+    except (FileNotFoundError, ValueError):
+        st = {}
+    started = relayer_started()
+    for name, (ok, err) in raw.items():
+        a = st.setdefault(name, {"ok_total": 0, "error_total": 0, "last_ok_ts": None, "last_error_ts": None,
+                                 "prev_ok": 0, "prev_err": 0})
+        restarted = ok < a["prev_ok"] or err < a["prev_err"] or (started and started != st.get("_started"))
+        d_ok = ok if restarted else ok - a["prev_ok"]
+        d_err = err if restarted else err - a["prev_err"]
+        if d_ok > 0: a["ok_total"] += int(d_ok); a["last_ok_ts"] = int(now)
+        if d_err > 0: a["error_total"] += int(d_err); a["last_error_ts"] = int(now)
+        a["prev_ok"], a["prev_err"] = ok, err
+    for name, a in st.items():   # attestors that vanished from the counters: relayer restarted without them
+        if not name.startswith("_") and name not in raw:
+            a["prev_ok"] = a["prev_err"] = 0
+    st["_started"] = started
+    tmp = ATT_STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(st, f)
+    os.replace(tmp, ATT_STATE)
+
+    chains = {}
+    for a in configured_attestors():
+        chains.setdefault(a["chainId"], []).append(a)
+    out = []
+    for cid, atts in chains.items():
+        traffic = any(raw.get(a["name"], [0, 0])[0] > 0 for a in atts)
+        rows = []
+        for a in atts:
+            ok, err = raw.get(a["name"], [0, 0])
+            s = st.get(a["name"], {})
+            if ok == 0 and err == 0:
+                state = "absent" if traffic else "unknown"
+            elif err > 0 and (ok == 0 or (s.get("last_error_ts") or 0) > (s.get("last_ok_ts") or 0)):
+                state = "error"
+            else:
+                state = "ok"
+            kind = "remote" if a.get("type") == "remote" else "local"
+            rows.append({"name": a["name"], "kind": kind,
+                         "signer": ATTESTOR_SIGNERS.get(a["name"], "local"), "state": state,
+                         "ok_total": s.get("ok_total", 0), "error_total": s.get("error_total", 0),
+                         "last_ok_ts": s.get("last_ok_ts"), "last_error_ts": s.get("last_error_ts")})
+        thr = int(QUORUM[cid]) if cid in QUORUM else None
+        active = sum(1 for r in rows if r["state"] == "ok")
+        if not traffic or thr is None:
+            status, margin = "unknown", (active - thr if thr is not None and traffic else None)
+        else:
+            margin = active - thr
+            status = "no_quorum" if margin < 0 else ("degraded" if margin == 0 else "ok")
+        out.append({"chain_id": cid, "name": CHAIN_LABEL.get(cid, cid), "threshold": thr,
+                    "configured": len(rows), "active": active, "margin": margin, "status": status,
+                    "attestors": sorted(rows, key=lambda r: r["name"])})
+    return {"updated": int(now), "relayer_started_ts": started, "chains": out}
+
+def attestor_gauges(g, v):
+    code = {"ok": 1, "error": 2, "absent": 3, "unknown": 0}
+    g("ibcv2_attestor_state", "Attestor state since relayer start: 1 ok, 2 error, 3 absent (not in use), 0 unknown",
+      [({"chain": c["chain_id"], "attestor": a["name"]}, code[a["state"]]) for c in v["chains"] for a in c["attestors"]])
+    g("ibcv2_attestor_operations_total", "Attestor operations seen by the relayer, cumulative across relayer restarts",
+      [({"chain": c["chain_id"], "attestor": a["name"], "result": k}, a[f"{k}_total"])
+       for c in v["chains"] for a in c["attestors"] for k in ("ok", "error")])
+    g("ibcv2_attestors_active", "Attestors answering per chain", [({"chain": c["chain_id"]}, c["active"]) for c in v["chains"]])
+    g("ibcv2_quorum_margin", "Active attestors minus threshold (0 = no spare attestor)",
+      [({"chain": c["chain_id"]}, c["margin"]) for c in v["chains"] if c["margin"] is not None])
+    if v["relayer_started_ts"]:
+        g("ibcv2_relayer_started_timestamp_seconds", "When the relayer unit last started", [({}, v["relayer_started_ts"])])
 
 def loop():
     while True:
@@ -177,6 +427,17 @@ class H(BaseHTTPRequestHandler):
         if self.path.rstrip("/") in ("/metrics", ""):
             body = _cache["body"].encode()
             self.send_response(200); self.send_header("Content-Type", "text/plain; version=0.0.4")
+        elif self.path.split("?")[0].rstrip("/") == "/canary.json":
+            body = json.dumps(canary_view(canary_runs(), time.time())).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "max-age=30")
+        elif self.path.split("?")[0].rstrip("/") == "/attestors.json":
+            v = _cache.get("attestors")
+            if v is None:
+                body = b'{"error":"no attestor data"}'; self.send_response(404)
+            else:
+                body = json.dumps(v).encode(); self.send_response(200)
+            self.send_header("Content-Type", "application/json"); self.send_header("Cache-Control", "max-age=30")
         elif self.path == "/health":
             fresh = time.time() - _cache["ts"] < 3 * INTERVAL
             body = b"ok\n" if fresh else b"stale\n"

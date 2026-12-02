@@ -16,7 +16,7 @@ The trust assumption moves from cryptographic verification to a quorum of operat
 | IFT token CIT | Both chains | Interchain fungible token: burn on send, mint on receive, refund on timeout |
 | IBC CLI relayer | Operator host | Delivers packets and acknowledgements, pays gas on both chains |
 | 6 attestors | Operator host (lab) | 3 watch XRPL EVM, 3 watch Zenith; sign packet state on request |
-| Zenith watcher | Operator host | Detects sends on Zenith and triggers the relay by tx hash |
+| Route watcher | Operator host | Detects sends on both chains and relays by tx hash those the relayer has not picked up (all Zenith sends) |
 | Exporter | Operator host | Prometheus metrics from the relayer database, chains, watcher and systemd |
 
 Light clients are crossed: the client on XRPL EVM tracks Zenith and trusts the attestors that watch Zenith, and the reverse.
@@ -33,7 +33,7 @@ Light clients are crossed: the client on XRPL EVM tracks Zenith and trusts the a
 
 | Direction | Discovery | Why |
 | --- | --- | --- |
-| XRPL EVM → Zenith | Relayer websocket subscription to send events | Cumulo's XRPL EVM node exposes a JSON-RPC websocket |
+| XRPL EVM → Zenith | Relayer websocket subscription to send events, watcher as fallback after 30 s | Cumulo's XRPL EVM node exposes a JSON-RPC websocket, which can drop silently |
 | Zenith → XRPL EVM | Cumulo watcher polls router logs and calls `ibc relayer relay` | Zenith publishes no public websocket, so auto-relay is disabled on that end |
 
 ## Lab versus production

@@ -22,6 +22,7 @@ python3 scripts/ibcv2_exporter.py once | grep -v '^#'   # one collection, no ser
 | Chains | `ibcv2_chain_up`, `ibcv2_chain_height`, `ibcv2_rpc_latency_seconds` |
 | Wallets | `ibcv2_wallet_balance{chain,wallet,address,denom}` |
 | Watcher | `ibcv2_watcher_last_block`, `ibcv2_watcher_lag_blocks`, `ibcv2_watcher_state_age_seconds`, `ibcv2_watcher_retry_queue` |
+| Canary | `ibcv2_canary_last_success`, `ibcv2_canary_last_leg_seconds{leg}`, `ibcv2_canary_runs_24h{result}`, `ibcv2_canary_success_ratio_24h`, `ibcv2_canary_success_ratio_7d` (see [canary](11-canary.md)) |
 | Services | `ibcv2_service_up{service}`, `ibcv2_db_up`, `ibcv2_exporter_last_collect_timestamp_seconds` |
 
 The exporter sends its own User-Agent: the Zenith RPC rejects the default Python one.

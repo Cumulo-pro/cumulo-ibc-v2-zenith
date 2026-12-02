@@ -1,12 +1,13 @@
 # 7. Running as services
 
-Three systemd units, all running as `ibcv2`, with restart on failure and resource limits. Install them from an admin user.
+Four systemd units, all running as `ibcv2`, with restart on failure and resource limits. Install them from an admin user.
 
 | Unit | Runs | Limits |
 | --- | --- | --- |
 | `ibc-zxrpl-relayer` | `ibc relayer run` (relayer + attestors) | 2 GB RAM, 1 CPU |
 | `ibc-zxrpl-watcher` | `08-zenith-watcher.sh run`; starts 15 s after the relayer and restarts with it | 256 MB |
 | `ibc-zxrpl-exporter` | `ibcv2_exporter.py` on `127.0.0.1:18090` | 256 MB |
+| `ibc-zxrpl-canary.timer` | `09-canary.sh` every hour, see [canary](11-canary.md) | 15 min timeout |
 
 First stop the processes started by hand (two active relayers on one database are not supported):
 

@@ -1,0 +1,21 @@
+[Unit]
+Description=Zenith fee proxy for the IBC CLI (fixed 1 Gwei priority fee)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ibcv2
+Group=ibcv2
+Environment=UPSTREAM=https://rpc.testnet.zenith.network
+Environment=LISTEN=127.0.0.1:18547
+Environment=TIP_WEI=1000000000
+ExecStart=/usr/bin/python3 /home/ibcv2/cumulo-zxrpl/zenith-fee-proxy.py
+Restart=always
+RestartSec=5
+MemoryMax=64M
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

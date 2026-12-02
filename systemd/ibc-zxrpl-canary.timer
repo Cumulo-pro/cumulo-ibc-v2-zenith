@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly synthetic IBC v2 round trip
+
+[Timer]
+OnCalendar=*-*-* *:17:00
+RandomizedDelaySec=120
+Persistent=false
+
+[Install]
+WantedBy=timers.target

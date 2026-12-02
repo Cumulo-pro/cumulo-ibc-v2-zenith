@@ -1,0 +1,27 @@
+[Unit]
+Description=Cumulo IBC v2 route v2 watcher (relays Zenith sends by tx hash, backs up XRPL EVM)
+After=ibc-zxrpl-v2-relayer.service
+Requires=ibc-zxrpl-v2-relayer.service
+PartOf=ibc-zxrpl-v2-relayer.service
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2/cumulo-zxrpl
+Environment=IBC_HOME=/home/ibcv2/.ibc-zxrpl-v2
+Environment=IBC_BIN=/home/ibcv2/ibc-current/src/cli/bin/ibc
+Environment=LOG_DIR=/home/ibcv2/cumulo-zxrpl/logs-v2
+Environment=RELAYER_KEY=relayer-v2
+Environment=XRPL_RPC=http://127.0.0.1:18548
+Environment=ZENITH_RPC=http://127.0.0.1:18547
+Environment=CONF=0
+ExecStartPre=/bin/sleep 15
+ExecStart=/home/ibcv2/cumulo-zxrpl/scripts/08-zenith-watcher.sh run
+Restart=always
+RestartSec=15
+MemoryMax=256M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

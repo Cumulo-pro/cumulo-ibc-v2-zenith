@@ -1,0 +1,19 @@
+[Unit]
+Description=Cumulo IBC v2 route v2 relayer + attestors (current CLI, one attestor signs via Cosmos KMS)
+After=network-online.target ibc-zxrpl-zenith-proxy.service
+Wants=network-online.target ibc-zxrpl-zenith-proxy.service
+
+[Service]
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2
+ExecStart=/home/ibcv2/ibc-current/src/cli/bin/ibc --home /home/ibcv2/.ibc-zxrpl-v2 relayer run
+Restart=always
+RestartSec=10
+MemoryMax=2G
+CPUQuota=100%
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

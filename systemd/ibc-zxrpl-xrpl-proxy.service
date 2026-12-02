@@ -1,0 +1,23 @@
+[Unit]
+Description=XRPL EVM failover proxy (own node first, Cumulo endpoints API fallbacks during downtime)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ibcv2
+Group=ibcv2
+Environment=PRIMARY=http://127.0.0.1:8542
+Environment=LISTEN=127.0.0.1:18548
+Environment=CHAIN=xrplevm-testnet
+Environment=CHAIN_ID=1449000
+Environment=MAX_LAG=5
+ExecStart=/usr/bin/python3 /home/ibcv2/cumulo-zxrpl/scripts/xrpl-failover-proxy.py
+Restart=always
+RestartSec=5
+MemoryMax=64M
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

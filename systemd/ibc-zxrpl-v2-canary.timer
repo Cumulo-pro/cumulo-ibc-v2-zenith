@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly synthetic IBC v2 round trip, route v2 (offset from route v1 to avoid deployer nonce clashes)
+
+[Timer]
+OnCalendar=*-*-* *:47:00
+RandomizedDelaySec=60
+Persistent=false
+
+[Install]
+WantedBy=timers.target

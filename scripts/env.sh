@@ -12,7 +12,7 @@ XRPL_WS="${XRPL_WS:-wss://ws.xrpl.cumulo.com.es}"
 
 # --- Chain B: Zenith Testnet (no public websocket) ----------------------------
 ZENITH_CHAIN_ID=936485
-ZENITH_RPC="https://rpc.testnet.zenith.network"
+ZENITH_RPC="${ZENITH_RPC:-https://rpc.testnet.zenith.network}"
 ZENITH_EXPLORER="https://explorer.testnet.zenith.network"
 ZENITH_API="$ZENITH_EXPLORER/api"
 
@@ -64,7 +64,7 @@ mkdir -p "$IBC_HOME"
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG_DIR="${LOG_DIR:-$REPO_DIR/logs}"; mkdir -p "$LOG_DIR"
-CLIENT_ID="link-$A-$B"   # same id on both ends (chain ids sorted)
+CLIENT_ID="${CLIENT_ID:-link-$A-$B}"   # same id on both ends (chain ids sorted)
 
 bal() { ibc query ift balance --chain "$1" --ift "$2" --address deployer | jq -r '.balance'; }
 human() { python3 -c "print(int('${1:-0}')/1e18)"; }

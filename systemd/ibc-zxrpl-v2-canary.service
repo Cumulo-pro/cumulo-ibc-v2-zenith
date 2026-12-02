@@ -1,0 +1,20 @@
+[Unit]
+Description=Cumulo IBC v2 route v2 synthetic round trip (1 CIT XRPL EVM -> Zenith -> XRPL EVM, current CLI + Cosmos KMS)
+After=ibc-zxrpl-v2-relayer.service ibc-zxrpl-v2-watcher.service ibc-zxrpl-zenith-proxy.service
+Requires=ibc-zxrpl-v2-relayer.service
+
+[Service]
+Type=oneshot
+User=ibcv2
+Group=ibcv2
+WorkingDirectory=/home/ibcv2/cumulo-zxrpl
+Environment=IBC_HOME=/home/ibcv2/.ibc-zxrpl-v2
+Environment=IBC_BIN=/home/ibcv2/ibc-current/src/cli/bin/ibc
+Environment=LOG_DIR=/home/ibcv2/cumulo-zxrpl/logs-v2
+Environment=CLIENT_ID=cli-1449000-936485
+Environment=XRPL_RPC=http://127.0.0.1:18548
+Environment=ZENITH_RPC=http://127.0.0.1:18547
+ExecStart=/home/ibcv2/cumulo-zxrpl/scripts/09-canary.sh
+TimeoutStartSec=15min
+NoNewPrivileges=true
+PrivateTmp=true
