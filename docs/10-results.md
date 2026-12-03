@@ -1,5 +1,7 @@
 # 10. Results, addresses and costs
 
+> **Historical: route v1 results as of 26 Nov 2026.** Final results of both routes are in [doc 17](17-prototype-summary.md).
+
 ## Contracts (same address on both chains)
 
 | Contract | Address |
@@ -40,9 +42,11 @@ For reference, the official Zenith IBC pilot reported 88 s (Zenith → Sepolia) 
 
 With the Zenith faucet at 1 ZTH per day, ZTH is the operational bottleneck: 0.3 ZTH covers roughly 650 relayer transactions.
 
-## Next steps
+## Next steps planned on 26 Nov 2026, and what happened to them
 
-1. Run each attestor as a standalone process on a separate host and provider.
-2. Documented failure tests: one and two attestors down, RPC down, timeout and refund, Zenith testnet reset.
-3. Test `finalityOffset: 0`.
-4. Move to the current IBC CLI (built-in metrics) and a remote signer (Cosmos KMS).
+| Planned step | Outcome |
+| --- | --- |
+| Run attestors as standalone processes on separate hosts | One attestor per chain moved to a separate provider ([doc 14](14-standalone-attestor.md)); the full move is part of the production design ([doc 17](17-prototype-summary.md)) |
+| Documented failure tests | Done ([doc 16](16-failure-tests.md)). A Zenith reset cannot be triggered on demand; the procedure is in [doc 17](17-prototype-summary.md) |
+| Test `finalityOffset: 0` | Done ([doc 12](12-route-v2-current-cli-kms.md)) |
+| Current IBC CLI and a remote signer (Cosmos KMS) | Done ([doc 12](12-route-v2-current-cli-kms.md)) |

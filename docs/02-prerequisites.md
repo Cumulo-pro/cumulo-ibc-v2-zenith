@@ -1,5 +1,7 @@
 # 2. Prerequisites
 
+> **Reference.** Applies to both routes. The CLI build below is the pilot CLI used by route v1; route v2 builds the current CLI as described in [doc 12](12-route-v2-current-cli-kms.md).
+
 ## Host
 
 A small VPS is enough: no chain node runs on it. Reference: 2 to 4 vCPU, 4 to 8 GB RAM (compilation is the peak), 40 GB SSD. Use a dedicated host or at least a dedicated user, because it holds the deployer, relayer and attestor keys.
@@ -15,7 +17,7 @@ Everything below runs as `ibcv2` unless it says otherwise. `ibcv2` has no sudo: 
 
 | Tool | Version | Notes |
 | --- | --- | --- |
-| Go | 1.26 or newer | The PoC build script sets `GOTOOLCHAIN=auto`, so an older Go fetches the right toolchain |
+| Go | 1.26 or newer (1.26.11 or newer for the current CLI of route v2) | The PoC build script sets `GOTOOLCHAIN=auto`, so an older Go fetches the right toolchain |
 | git, jq, curl, python3 | any recent | |
 | Foundry (`cast`) | latest | `curl -L https://foundry.paradigm.xyz \| bash && foundryup` |
 
@@ -58,7 +60,7 @@ This version has no `--version` flag and no built-in metrics.
 Clone it as `~/cumulo-zxrpl` (the systemd units use that path):
 
 ```bash
-git clone https://github.com/<org>/cumulo-ibc-v2-zenith.git ~/cumulo-zxrpl
+git clone https://github.com/Cumulo-pro/cumulo-ibc-v2-zenith.git ~/cumulo-zxrpl
 ```
 
 Ports used on the host (all local): 3100 relayer HTTP, 18090 exporter.

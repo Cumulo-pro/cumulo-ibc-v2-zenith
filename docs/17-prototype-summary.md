@@ -1,6 +1,17 @@
 # 17. Prototype summary: what is proven, what production needs
 
+> **Current.** Final state of the prototype. Start here.
+
 Cumulo ran IBC v2 routes between XRPL EVM Testnet (1449000) and Zenith Testnet (936485) from November to early December 2026. The route used our own contracts, relayer and attestors, and we operated it with production habits: systemd services, public metrics, an hourly synthetic round trip and deliberate failure tests. This page closes the prototype: what it demonstrated, what a production service would need, and the known limitations.
+
+## Final architecture at a glance
+
+- Solidity IBC v2 on both chains: ICS26 router, attestation light clients with a 2-of-3 quorum per direction, GMP and IFT.
+- Relayer host: the current IBC CLI relayer with four in-process attestors, the Zenith watcher, the hourly canary, the exporter, a Zenith fee proxy and an XRPL EVM failover proxy.
+- Attestor host at a second provider: one standalone attestor per chain behind TLS, reachable only from the relayer host.
+- Signer host at a third provider: Cosmos KMS holding the key of the standalone XRPL EVM attestor.
+
+The 2-of-3 quorum gives fault tolerance: any one attestor can fail. It gives distributed trust only when the attestors are run by independent operators, which a single-operator prototype cannot show.
 
 ## What is proven
 
@@ -14,7 +25,7 @@ Cumulo ran IBC v2 routes between XRPL EVM Testnet (1449000) and Zenith Testnet (
 | Signature with a local key | 0.06 to 0.17 ms | 12, 14 |
 | Signature with Cosmos KMS on another continent | 183 to 237 ms | 12, 14 |
 
-**Attestation is 2-of-3 in each direction.** One attestor per chain runs as a standalone service on a third provider, behind TLS and an IP allowlist. The XRPL EVM one signs through a Cosmos KMS on yet another host (docs 12, 14).
+**Attestation is 2-of-3 in each direction.** One attestor per chain runs as a standalone service on a second provider, behind TLS and an IP allowlist. The XRPL EVM one signs through Cosmos KMS on a signer host at a third provider (docs 12, 14).
 
 **It survives the failures we could throw at it** (doc 16):
 

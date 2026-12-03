@@ -1,5 +1,7 @@
 # 12. Route v2: current CLI, finality offset 0 and Cosmos KMS
 
+> **Historical: route v2, initial stage (27 Nov 2026).** How route v2 was built: current CLI, `finalityOffset: 0`, Cosmos KMS. At this stage all six attestors ran inside the relayer process and route v1 still ran alongside. The current architecture adds the standalone attestor ([doc 14](14-standalone-attestor.md)) and the XRPL EVM failover proxy ([doc 15](15-xrpl-failover-proxy.md)); route v1 was retired on 2 Dec 2026 ([doc 17](17-prototype-summary.md)).
+
 Route v1 (docs 1 to 11) runs the CLI from the original PoC commit. Route v2 is a second, independent XRPL EVM Testnet ↔ Zenith Testnet route that follows the production guidance of the IBC CLI as closely as a lab allows:
 
 - the current CLI from LF Decentralized Trust, unmodified, with its own metrics
@@ -229,4 +231,4 @@ The remote signature adds about a quarter of a second to legs that take 20 to 30
 5. **Zenith blocks are produced on demand.** With `finalityOffset` above 0, a send can wait for the next block, which depends on other users' activity. With offset 0 there is no such wait.
 6. **Cosmos KMS gRPC has no caller authentication.** Restrict it by network and keep TLS on. The README documents only `file` keys for gRPC; the v0.1.0 code also accepts `pkcs11` and `awskms`.
 
-Next step: move one attestor per chain out of the relayer process to a standalone host (`ibc attestor run` behind TLS), so that the relayer, the attestor and the signer run on three different providers.
+The next stage moved one attestor per chain out of the relayer process to a standalone host (`ibc attestor run` behind TLS), so that the relayer, the attestor and the signer run on three different providers: see [doc 14](14-standalone-attestor.md).

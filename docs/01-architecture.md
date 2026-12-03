@@ -1,5 +1,7 @@
 # 1. Architecture
 
+> **Historical: route v1 architecture.** The concepts (attestation light clients, packet flow, relaying by direction) still apply. The deployment shown here, with all six attestors on the relayer host, was replaced: see the current architecture in the [README](../README.md#current-architecture) and [doc 14](14-standalone-attestor.md).
+
 ## Why attestation light clients
 
 IBC normally verifies the counterparty with a consensus light client. Zenith runs EVM execution inside Canton transactions and has no validator set or global state root of its own, so a consensus light client is not available. IBC v2 provides an **attestation light client** for this case: a packet is accepted only when it carries signatures from at least `threshold` of a fixed set of attestors that watch the counterparty chain.

@@ -1,5 +1,7 @@
 # 5. Relayer and Zenith watcher
 
+> **Reference.** The Zenith watcher described here serves both routes and still relays the Zenith → XRPL EVM direction of route v2. Relayer settings specific to route v2 are in [doc 12](12-route-v2-current-cli-kms.md).
+
 ## Relayer
 
 ```bash
@@ -13,7 +15,7 @@ Expected:
      Subscribed to send packets ... chainID=1449000 clientIDs=[link-1449000-936485]
 ```
 
-Only XRPL EVM is subscribed: Zenith has no websocket. The 6 attestors run inside this process (`type: local`). When the relayer runs on the same host as the XRPL EVM node, point it at the node's local websocket (`ws://127.0.0.1:8543`) instead of the public endpoint.
+Only XRPL EVM is subscribed: Zenith has no websocket. In route v1 the 6 attestors ran inside this process (`type: local`). In route v2, four still do and one per chain runs standalone ([doc 14](14-standalone-attestor.md)). When the relayer runs on the same host as the XRPL EVM node, point it at the node's local websocket (`ws://127.0.0.1:8543`) instead of the public endpoint.
 
 ## Route watcher
 

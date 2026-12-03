@@ -1,5 +1,20 @@
 # 9. Findings and troubleshooting
 
+> **Reference.** Findings from route v1 with the pilot CLI. Findings with the current CLI are in docs [12](12-route-v2-current-cli-kms.md) and [16](16-failure-tests.md).
+
+## `incorrect chain-id; expected 262144, got 1449000`
+
+Every EVM transaction to the XRPL EVM node was rejected. The node validated EVM transactions with `evm-chain-id = 262144`, the Cosmos EVM default, while `eth_chainId` answered 1449000. Queries worked; only signed EVM transactions failed. Cosmos bank sends were not affected.
+
+Fix in the node's `app.toml`, then restart:
+
+```toml
+[evm]
+evm-chain-id = 1449000   # 1440000 on mainnet
+```
+
+Check it with a 0-value transaction (`cast send <own-address> --value 0 ...`). If `cast` reports that waiting for the receipt failed, query it with `cast receipt`: it was a client timeout.
+
 ## Faucet API refused
 
 `This request didn't come from the faucet page, so it was refused.` The Zenith faucet no longer accepts API calls. Use the page with GitHub sign-in (1 ZTH per account per 24 h) and split funds with `cast send`.

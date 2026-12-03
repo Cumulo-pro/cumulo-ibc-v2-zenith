@@ -1,6 +1,8 @@
 # 11. Synthetic round trips (canary)
 
-A systemd timer runs one CIT round trip every hour: XRPL EVM → Zenith (auto-relayed over websocket) and back (relayed by the Zenith watcher). Nobody relays by hand, so a success shows that the whole route works on its own: both chains, the relayer, the 6 attestors and the watcher.
+> **Current.** The same canary script runs on route v2 (minute 47 of every hour). Route v1 ran it until 2 Dec 2026.
+
+A systemd timer runs one CIT round trip every hour: XRPL EVM → Zenith (auto-relayed over websocket) and back (relayed by the Zenith watcher). Nobody relays by hand, so a success shows that the whole route works on its own: both chains, the relayer, the attestors and the watcher.
 
 ```bash
 ./scripts/09-canary.sh        # one run by hand
@@ -16,14 +18,18 @@ If the outbound leg fails, the return is skipped. A lock prevents overlapping ru
 
 ## Install
 
+Route v2 (current):
+
 ```bash
-sudo cp /home/ibcv2/cumulo-zxrpl/systemd/ibc-zxrpl-canary.{service,timer} /etc/systemd/system/
+sudo cp /home/ibcv2/cumulo-zxrpl/systemd/ibc-zxrpl-v2-canary.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now ibc-zxrpl-canary.timer
-systemctl list-timers ibc-zxrpl-canary.timer --no-pager
+sudo systemctl enable --now ibc-zxrpl-v2-canary.timer
+systemctl list-timers ibc-zxrpl-v2-canary.timer --no-pager
 ```
 
-The timer fires at minute 17 of every hour, with up to 2 minutes of random delay.
+The route v2 timer fires at minute 47 of every hour. Its service sets the route v2 environment (`IBC_HOME`, `LOG_DIR=logs-v2`, `CLIENT_ID`, the local RPC proxies), so both routes can share the script without sharing state.
+
+Route v1 (historical, retired 2 Dec 2026) used `ibc-zxrpl-canary.{service,timer}`, firing at minute 17 with up to 2 minutes of random delay.
 
 ## Metrics
 

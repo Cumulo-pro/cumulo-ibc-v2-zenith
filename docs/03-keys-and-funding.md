@@ -1,5 +1,7 @@
 # 3. Keys and funding
 
+> **Reference.** Applies to both routes. Route v2 adds remote signing with Cosmos KMS: see [doc 12](12-route-v2-current-cli-kms.md).
+
 ## Keys
 
 ```bash

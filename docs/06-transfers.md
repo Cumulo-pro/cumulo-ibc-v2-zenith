@@ -1,5 +1,7 @@
 # 6. Transfers
 
+> **Reference.** Applies to both routes.
+
 ## Outbound: XRPL EVM → Zenith
 
 ```bash

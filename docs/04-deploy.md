@@ -1,5 +1,7 @@
 # 4. Deploy the IBC stack
 
+> **Historical: route v1 deployment** (pilot CLI, `finalityOffset: 1`). Route v2 was deployed with the current CLI and `finalityOffset: 0`: see [doc 12](12-route-v2-current-cli-kms.md).
+
 ```bash
 DRY_RUN=1 ./scripts/03-deploy.sh   # plan only, no transactions
 ./scripts/03-deploy.sh 2>&1 | tee logs/deploy-$(date +%Y%m%d-%H%M).log

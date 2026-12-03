@@ -1,8 +1,10 @@
-# 14. Standalone attestor on a third provider
+# 14. Standalone attestor on a separate provider
+
+> **Current.** Route v2 attestation as it runs today.
 
 Until now every attestor of route v2 ran inside the relayer process (`ibc relayer run`, "dual mode"). The 2-of-3 threshold was nominal: one host held enough keys to sign, and one host failure stopped everything. The CLI's production guidance asks for standalone attestors with one signer each.
 
-This step moves one attestor per chain out of the relayer, to a host on a third provider, and keeps the XRPL EVM attestor's key in Cosmos KMS on a fourth location:
+This step moves one attestor per chain out of the relayer to a host on a second provider, and keeps the XRPL EVM attestor's key in Cosmos KMS on a signer host at a third provider. Relayer host, attestor host and signer host each run at a different provider:
 
 ```mermaid
 flowchart LR

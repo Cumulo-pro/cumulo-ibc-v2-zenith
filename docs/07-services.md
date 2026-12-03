@@ -1,5 +1,7 @@
 # 7. Running as services
 
+> **Historical: route v1 services** (retired 2 Dec 2026). Route v2 runs its own units (relayer, watcher, canary, exporter, Zenith fee proxy, XRPL EVM failover proxy, standalone attestor): see [`systemd/`](../systemd/) and docs [12](12-route-v2-current-cli-kms.md), [14](14-standalone-attestor.md) and [15](15-xrpl-failover-proxy.md).
+
 Four systemd units, all running as `ibcv2`, with restart on failure and resource limits. Install them from an admin user.
 
 | Unit | Runs | Limits |

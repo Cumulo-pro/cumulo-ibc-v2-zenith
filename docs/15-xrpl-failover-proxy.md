@@ -1,5 +1,7 @@
 # 15. XRPL EVM failover proxy
 
+> **Current.** In service for route v2.
+
 Our XRPL EVM node is stopped for about 16 minutes every 12 hours to take a public snapshot. Before this change both routes were down during that window: relayers, watchers and canaries all read the chain from that node. Doc 13 tells what that cost.
 
 `scripts/xrpl-failover-proxy.py` (standard library, localhost only) sits in front of the node:

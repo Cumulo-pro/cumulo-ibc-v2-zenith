@@ -1,5 +1,7 @@
 # 16. Deliberate failure tests (phase 5)
 
+> **Current.** Tests run on route v2 on 1 and 2 Dec 2026.
+
 Route v2 runs a 2-of-3 attestation quorum in each direction. For each chain, one attestor runs standalone on another provider. The other two run inside the relayer process. On the XRPL EVM side, the standalone attestor signs through a Cosmos KMS on a third host (docs 12 and 14).
 
 On 1 and 2 Dec 2026 we broke that setup on purpose, one piece at a time, to see how the relayer behaves, what it logs and which metric tells us. Every test used the hourly canary (doc 11), triggered by hand, as the traffic.
@@ -11,7 +13,7 @@ On 1 and 2 Dec 2026 we broke that setup on purpose, one piece at a time, to see 
 | 5.1 | Standalone attestor (attestor 1 of both chains) | Round trip OK with 2 of 3. About 5 s slower |
 | 5.2 | Cosmos KMS only | Round trip OK with 2 of 3. The XRPL EVM attestor answers heights but cannot sign |
 | 5.3 | Two XRPL EVM attestors | No quorum. Nothing sent on chain. Packet delivered 21 s after restore |
-| 5.3b | Relayer started while an attestor was down | **The attestor is dropped and not used again until the next relayer restart, with no warning** |
+| 5.3b | Relayer started while an attestor was down | **One warning at startup, then the attestor is dropped and never retried until the next relayer restart** |
 | 5.4 | Quorum broken until the packet timed out | Neither delivered nor refunded while the source chain has no quorum. Refunded on its own once quorum returned |
 | RPC | Our XRPL EVM node, stopped twice a day for snapshots | Covered by the failover proxy (doc 15), except a relayer **starting** during the window: see below |
 
@@ -78,7 +80,7 @@ At startup the relayer resolves every remote attestor once. One that does not an
 WARN msg="Skipping unresolvable configured attestor" name=attestor-1449000-1 type=remote err="unavailable: HTTP status 502 Bad Gateway"
 ```
 
-We then started the standalone attestor again and sent a canary. It passed, but the relayer never contacted attestor 1: no metrics, no log lines, no "excluded" warning. The relayer had run 2-of-2 since its start, with no spare attestor and no sign of it. Only another relayer restart brought it back to 3 of 3.
+We then started the standalone attestor again and sent a canary. It passed, but the relayer never contacted attestor 1: no metrics, no log lines, no "excluded" warning. The relayer had run 2-of-2 since its start, with no spare attestor. The only trace was the single startup warning above; nothing in later logs or metrics showed it. Only another relayer restart brought it back to 3 of 3.
 
 This matters because relayers restart routinely (upgrades, reboots, and here twice a day after the XRPL EVM snapshot). A restart while one attestor is briefly down leaves the route one failure away from losing quorum until the next restart.
 

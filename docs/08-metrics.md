@@ -1,5 +1,7 @@
 # 8. Metrics and dashboard
 
+> **Reference.** The exporter below was written for route v1 and is reused by route v2 with more data sources. Route v2 observability is summarised in [the last section](#route-v2-observability).
+
 The CLI at the PoC commit exposes no metrics, so this repo includes its own exporter. It uses only the Python standard library and reads:
 
 - the relayer SQLite database (`~/.ibc-zxrpl/ibc.db`, read-only, table `packets`),
@@ -36,3 +38,26 @@ The exporter sends its own User-Agent: the Zenith RPC rejects the default Python
 [`dashboard/ibcv2-section.html`](../dashboard/ibcv2-section.html) is a self-contained section (Tailwind + plain JS) that parses the Prometheus text and shows service status, routes and packets, wallet health (testnet thresholds: ZTH low < 0.15, critical < 0.05; XRP low < 1.5, critical < 0.5) and deployment details. It refreshes every 30 s and shows "Metrics unavailable" if the endpoint fails.
 
 → Next: [Findings and troubleshooting](09-findings.md)
+
+## Route v2 observability
+
+Route v2 runs a second instance of the same exporter with more sources: the current CLI's own `/metrics` (signers, attestations, event stream, gas), the attestor quorum view and planned test windows. Public endpoints, all behind nginx with TLS:
+
+| Endpoint | Content |
+| --- | --- |
+| `https://ibcv2-metrics.cumulo.me/v2/metrics` | Prometheus text: packets, chains, wallets, watcher, canary, services, CLI metrics, attestor state and quorum margin |
+| `https://ibcv2-metrics.cumulo.me/v2/canary.json` | Last 48 canary runs, status, incidents of the last 7 days, planned tests ([doc 11](11-canary.md), [doc 16](16-failure-tests.md)) |
+| `https://ibcv2-metrics.cumulo.me/v2/attestors.json` | Configured attestors per chain, threshold, active count, margin and state of each attestor ([doc 16](16-failure-tests.md)) |
+| `https://attestor-testnet.cumulo.me/metrics` | Standalone attestor: operations and signer latency, including Cosmos KMS ([doc 14](14-standalone-attestor.md)) |
+
+Gauges added for route v2:
+
+| Metric | Meaning |
+| --- | --- |
+| `ibcv2_attestor_state` | 1 ok, 2 error, 3 absent (dropped by the relayer at startup), 0 unknown |
+| `ibcv2_attestors_active`, `ibcv2_quorum_margin` | Answering attestors per chain, and how many more can fail before quorum is lost |
+| `ibcv2_attestor_operations_total` | Attestor operations, cumulative across relayer restarts |
+| `ibcv2_canary_incidents_7d`, `ibcv2_canary_consecutive_failures` | Incidents exclude planned tests listed in `planned.json` |
+| `ibcv2_cli_metrics_up` | Whether the CLI's own metrics endpoint answered |
+
+The route v1 endpoints (`/metrics`, `/canary.json` without `/v2`) stopped when route v1 was retired on 2 Dec 2026.
