@@ -1,6 +1,6 @@
 # 8. Metrics and dashboard
 
-> **Reference.** The exporter below was written for route v1 and is reused by route v2 with more data sources. Route v2 observability is summarised in [the last section](#route-v2-observability).
+> **Reference.** The exporter below was written for route v1 and is reused by route v2 with more data sources. Route v2 observability is summarised in [its own section](#route-v2-observability), and the monitor for every Zenith route in [the last one](#all-ibc-v2-routes-on-zenith).
 
 The CLI at the PoC commit exposes no metrics, so this repo includes its own exporter. It uses only the Python standard library and reads:
 
