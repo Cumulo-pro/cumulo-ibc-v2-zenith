@@ -7,7 +7,7 @@
 ![Canary](https://img.shields.io/badge/canary-hourly-606C37?labelColor=321A0C)
 ![Status](https://img.shields.io/badge/status-prototype%20complete-A86A24?labelColor=321A0C)
 
-**[Live dashboard](https://cumulo.pro/services/ibc/ibcv2)** &nbsp;·&nbsp; **[Metrics](https://ibcv2-metrics.cumulo.me/v2/metrics)** &nbsp;·&nbsp; **[Prototype summary](docs/17-prototype-summary.md)** &nbsp;·&nbsp; **[Revision history](#-revision-history)**
+**[Live dashboard](https://cumulo.pro/services/ibc/ibcv2)** &nbsp;·&nbsp; **[All Zenith routes](https://cumulo.pro/services/ibc/zenith-routes)** &nbsp;·&nbsp; **[Metrics](https://ibcv2-metrics.cumulo.me/v2/metrics)** &nbsp;·&nbsp; **[Prototype summary](docs/17-prototype-summary.md)** &nbsp;·&nbsp; **[Revision history](#-revision-history)**
 
 </div>
 
@@ -19,16 +19,28 @@ This is an experimental testnet deployment. It is not affiliated with the offici
 
 ## 🕓 Revision history
 
-What changed in each stage of the route, newest first.
+What changed in each stage of the project, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **2.2** (current) | 2 December 2026 | Failure tests, quorum view, route v1 retired, prototype complete |
+| **2.3** (current) | 14 December 2026 | Public health monitor for every IBC v2 route on Zenith Testnet |
+| **2.2** | 2 December 2026 | Failure tests, quorum view, route v1 retired, prototype complete |
 | **2.1** | November 2026 | Standalone attestor on a separate provider and XRPL EVM failover proxy |
 | **2.0** | 27 November 2026 | Route v2: current CLI, `finalityOffset: 0` and Cosmos KMS |
 | **1.0** | 25 November 2026 | Route v1 with the pilot CLI, watcher, services, metrics and canary |
 
 <details open>
+<summary><b>Version 2.3 (14 December 2026)</b></summary>
+
+From one route to all of them. The route itself has not changed.
+
+**➕ Added**
+- [Zenith routes monitor](https://cumulo.pro/services/ibc/zenith-routes): light client state, attestation quorum, pending packets and recent activity of every IBC v2 route on Zenith Testnet, the official pilot routes and ours.
+- Open data behind it: [/zenith/routes.json](https://ibcv2-metrics.cumulo.me/zenith/routes.json) and [/zenith/metrics](https://ibcv2-metrics.cumulo.me/zenith/metrics) ([doc 08](docs/08-metrics.md#all-ibc-v2-routes-on-zenith)).
+
+</details>
+
+<details>
 <summary><b>Version 2.2 (2 December 2026)</b></summary>
 
 The prototype is complete. What it proved, what production needs and the known limitations: [doc 17](docs/17-prototype-summary.md).
@@ -96,6 +108,25 @@ The data comes from open endpoints that anyone can query or scrape: [/v2/metrics
 
 <sub>Dashboard, December 2026.</sub>
 
+### All IBC v2 routes on Zenith
+
+**[cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes)** looks beyond our own route: it shows the health, not the volume, of every IBC v2 route on Zenith Testnet.
+
+<a href="https://cumulo.pro/services/ibc/zenith-routes">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/zenith-routes-dark.png">
+  <img src="assets/zenith-routes-light.png" alt="Zenith Testnet IBC v2 routes: summary cards and one row per route with status, quorum, client height and packets" width="100%">
+</picture>
+</a>
+
+- **Status per route:** active, idle, stuck, expired, frozen or unknown, with the rules published on the page.
+- **Trust model:** attestors and threshold of each light client, or validator signatures for the Besu routes.
+- **Packets:** sent, received, acked, timed out and pending, with daily values for the last 30 days.
+
+Everything is read from the public Zenith JSON-RPC, so packets pending on the other chain towards Zenith are not visible. The data is open: [/zenith/routes.json](https://ibcv2-metrics.cumulo.me/zenith/routes.json) and [/zenith/metrics](https://ibcv2-metrics.cumulo.me/zenith/metrics) (Prometheus).
+
+<sub>Zenith routes monitor, December 2026.</sub>
+
 ---
 
 ## 🧭 Why this project
@@ -112,7 +143,7 @@ Zenith has no consensus light client: its EVM runs inside Canton transactions, s
 | Attestation | 2-of-3 quorum per direction, a standalone attestor on a separate provider behind TLS, remote signing with Cosmos KMS on a third provider ([docs 12](docs/12-route-v2-current-cli-kms.md), [14](docs/14-standalone-attestor.md)) |
 | Relaying and recovery | Relayer in both directions, a watcher for the Zenith side (no public WebSocket), a Zenith fee proxy ([docs 05](docs/05-relayer-and-watcher.md), [12](docs/12-route-v2-current-cli-kms.md)) |
 | Reliability | XRPL EVM failover proxy across third-party endpoints, deliberate failure tests, a post-mortem ([docs 13](docs/13-incident-2026-11-27.md), [15](docs/15-xrpl-failover-proxy.md), [16](docs/16-failure-tests.md)) |
-| Observability | Exporter, public Prometheus metrics, canary history, attestor quorum view and the [public dashboard](https://cumulo.pro/services/ibc/ibcv2) ([docs 08](docs/08-metrics.md), [11](docs/11-canary.md)) |
+| Observability | Exporter, public Prometheus metrics, canary history, attestor quorum view, the [public dashboard](https://cumulo.pro/services/ibc/ibcv2) and the [monitor for all Zenith routes](https://cumulo.pro/services/ibc/zenith-routes) ([docs 08](docs/08-metrics.md), [11](docs/11-canary.md)) |
 
 ---
 

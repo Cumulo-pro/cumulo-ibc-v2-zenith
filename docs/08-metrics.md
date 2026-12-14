@@ -61,3 +61,30 @@ Gauges added for route v2:
 | `ibcv2_cli_metrics_up` | Whether the CLI's own metrics endpoint answered |
 
 The route v1 endpoints (`/metrics`, `/canary.json` without `/v2`) stopped when route v1 was retired on 2 Dec 2026.
+
+## All IBC v2 routes on Zenith
+
+A separate indexer, public since 14 Dec 2026, watches every IBC v2 route on Zenith Testnet, not only ours: the official pilot router and the Cumulo router. It reads router events and light client views from the public Zenith JSON-RPC every minute. It needs no access to the other chains, so packets pending on the counterparty side towards Zenith are not visible. The page is [cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes).
+
+| Endpoint | Content |
+| --- | --- |
+| `https://ibcv2-metrics.cumulo.me/zenith/routes.json` | One entry per route: light client, quorum, packets, status and daily counts for the last 30 days, plus a summary |
+| `https://ibcv2-metrics.cumulo.me/zenith/metrics` | The same state as Prometheus text, prefix `zenith_ibc_` |
+
+| Status | Meaning |
+| --- | --- |
+| Active | Packet activity in the last 7 days |
+| Idle | No activity in 7 days. Not a fault: the route is not being used |
+| Stuck | A packet sent from Zenith without ack or timeout for more than 30 minutes |
+| Expired | A packet past its timeout and not yet timed out on Zenith |
+| Frozen | The light client is frozen |
+| Unknown | The light client could not be read |
+
+Metrics to alert on:
+
+| Metric | Meaning |
+| --- | --- |
+| `zenith_ibc_up` | 1 while the indexed data is fresh |
+| `zenith_ibc_route_status` | 0 unknown, 1 active, 2 idle, 3 expired, 4 stuck, 5 frozen |
+| `zenith_ibc_route_oldest_pending_seconds` | Age of the oldest packet sent from Zenith without ack or timeout |
+| `zenith_ibc_route_expired_unrefunded` | Pending packets past their timeout and not yet timed out on Zenith |
