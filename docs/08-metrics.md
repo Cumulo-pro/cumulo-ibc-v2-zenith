@@ -47,7 +47,7 @@ Route v2 runs a second instance of the same exporter with more sources: the curr
 | --- | --- |
 | `https://ibcv2-metrics.cumulo.me/v2/metrics` | Prometheus text: packets, chains, wallets, watcher, canary, services, CLI metrics, attestor state and quorum margin |
 | `https://ibcv2-metrics.cumulo.me/v2/canary.json` | Last 48 canary runs, status, incidents of the last 7 days, planned tests ([doc 11](11-canary.md), [doc 16](16-failure-tests.md)) |
-| `https://ibcv2-metrics.cumulo.me/v2/attestors.json` | Configured attestors per chain, threshold, active count, margin and state of each attestor ([doc 16](16-failure-tests.md)) |
+| `https://ibcv2-metrics.cumulo.me/v2/attestors.json` | Configured attestors per chain, threshold, active count, margin and state of each attestor. The chain of each attestor comes from the CLI metrics, not from its name ([doc 16](16-failure-tests.md)) |
 | `https://attestor-testnet.cumulo.me/metrics` | Standalone attestor: operations and signer latency, including Cosmos KMS ([doc 14](14-standalone-attestor.md)) |
 
 Gauges added for route v2:
@@ -64,7 +64,7 @@ The route v1 endpoints (`/metrics`, `/canary.json` without `/v2`) stopped when r
 
 ## All IBC v2 routes on Zenith
 
-A separate indexer, public since 14 Dec 2026, watches every IBC v2 route on Zenith Testnet, not only ours: the official pilot router and the Cumulo router. It reads router events and light client views from the public Zenith JSON-RPC every minute. It needs no access to the other chains, so packets pending on the counterparty side towards Zenith are not visible. The page is [cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes).
+A separate indexer, public since 14 Dec 2026, watches every IBC v2 route on Zenith Testnet, not only ours. The routers it watches are listed in the JSON. Until Zenith Testnet moved to a new chain in December 2026 they were the official pilot router and the Cumulo router; since then, only the Cumulo router ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)). It reads router events and light client views from the public Zenith JSON-RPC every minute. It needs no access to the other chains, so packets pending on the counterparty side towards Zenith are not visible. The page is [cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes).
 
 | Endpoint | Content |
 | --- | --- |

@@ -47,7 +47,7 @@ Measured on 26 November 2026 with the gas settings below: one round trip costs a
 
 Zenith suggests a priority fee of about 500 Gwei while its base fee is a few wei, and transactions with a 1 Gwei tip are accepted. Without adjustments a single relayer transaction cost up to 0.18 ZTH. Two settings keep it cheap:
 
-- Relayer: `relayer.chainOverrides` with `gasTipCapMultiplier: 0.002` and `gasFeeCapMultiplier: 0.004` for chain 936485 (see [findings](09-findings.md)).
+- Relayer: `relayer.chainOverrides` with `gasTipCapMultiplier: 0.002` and `gasFeeCapMultiplier: 0.004` for chain 936486 (see [findings](09-findings.md)).
 - Canary sends on Zenith: `ibc tx ift send` has no gas options, so the script calls `iftTransfer(clientId, receiver, amount)` with `cast` and a 1 Gwei tip (`CANARY_TIP`, `CANARY_MAXFEE`).
 
 Keep at least 0.05 ZTH on the relayer and top it up from the Zenith faucet every few days.

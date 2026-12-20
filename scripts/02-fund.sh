@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Show the gas balances of deployer and relayer on both chains.
 # Funding is manual:
-#   Zenith:   https://explorer.testnet.zenith.network/faucet (GitHub sign-in,
+#   Zenith:   https://explorer.zenith.network/faucet (GitHub sign-in,
 #             1 ZTH per GitHub account every 24 h; the faucet API no longer
 #             accepts requests from outside the page). Split it between
 #             deployer and relayer with `cast send` if needed (see docs/03).

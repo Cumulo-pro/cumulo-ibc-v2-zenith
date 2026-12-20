@@ -1,6 +1,6 @@
 # 10. Results, addresses and costs
 
-> **Historical: route v1 results as of 26 Nov 2026.** Final results of both routes are in [doc 17](17-prototype-summary.md).
+> **Historical: route v1 results as of 26 Nov 2026.** Final results of both routes are in [doc 17](17-prototype-summary.md). Addresses and client ids are those of chain 936485, replaced in December 2026 ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)).
 
 ## Contracts (same address on both chains)
 

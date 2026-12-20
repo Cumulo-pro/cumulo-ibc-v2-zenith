@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Route watcher. Polls our ICS26 router on both chains and makes sure every user
 # send gets relayed:
-#   Zenith   (936485): no public websocket, so every send is relayed by tx hash.
+#   Zenith   (936486): no public websocket, so every send is relayed by tx hash.
 #   XRPL EVM (1449000): the relayer normally picks sends up over its websocket.
 #     If after GRACE_A seconds the relayer still does not know the packet (the
 #     subscription can drop silently), the watcher relays it by tx hash.

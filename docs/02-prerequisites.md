@@ -26,7 +26,7 @@ Everything below runs as `ibcv2` unless it says otherwise. `ibcv2` has no sudo: 
 | Chain | JSON-RPC | Websocket |
 | --- | --- | --- |
 | XRPL EVM Testnet (1449000) | `https://json-rpc.xrpl.cumulo.com.es` | `wss://ws.xrpl.cumulo.com.es` |
-| Zenith Testnet (936485) | `https://rpc.testnet.zenith.network` | none |
+| Zenith Testnet (936486) | `https://rpc.testnet.zenith.network` | none |
 
 Check chain ids and the `finalized` block tag:
 

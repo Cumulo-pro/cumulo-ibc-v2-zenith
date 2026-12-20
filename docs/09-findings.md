@@ -41,7 +41,7 @@ After about four idle hours, an XRPL EVM → Zenith send emitted its `SendPacket
 
 ```yaml
   chainOverrides:
-    - chainId: "936485"
+    - chainId: "936486"
       evm:
         gasTipCapMultiplier: 0.002   # 500 Gwei suggested -> 1 Gwei
         gasFeeCapMultiplier: 0.004   # fee cap about 2 Gwei

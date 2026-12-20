@@ -11,7 +11,7 @@ WorkingDirectory=/home/ibcv2/cumulo-zxrpl
 Environment=IBC_HOME=/home/ibcv2/.ibc-zxrpl-v2
 Environment=IBC_BIN=/home/ibcv2/ibc-current/src/cli/bin/ibc
 Environment=LOG_DIR=/home/ibcv2/cumulo-zxrpl/logs-v2
-Environment=CLIENT_ID=cli-1449000-936485
+Environment=CLIENT_ID=cli-1449000-936486
 Environment=XRPL_RPC=http://127.0.0.1:18548
 Environment=ZENITH_RPC=http://127.0.0.1:18547
 ExecStart=/home/ibcv2/cumulo-zxrpl/scripts/09-canary.sh

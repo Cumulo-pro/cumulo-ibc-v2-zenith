@@ -1,8 +1,8 @@
 # 17. Prototype summary: what is proven, what production needs
 
-> **Current.** Final state of the prototype. Start here.
+> **Current.** Final state of the prototype, plus the [move to the new Zenith Testnet](#zenith-testnet-migration-december-2026) on 20 Dec 2026. Start here.
 
-Cumulo ran IBC v2 routes between XRPL EVM Testnet (1449000) and Zenith Testnet (936485) from November to early December 2026. The route used our own contracts, relayer and attestors, and we operated it with production habits: systemd services, public metrics, an hourly synthetic round trip and deliberate failure tests. This page closes the prototype: what it demonstrated, what a production service would need, and the known limitations.
+Cumulo ran IBC v2 routes between XRPL EVM Testnet (1449000) and Zenith Testnet (then chain 936485) from November to early December 2026. The route used our own contracts, relayer and attestors, and we operated it with production habits: systemd services, public metrics, an hourly synthetic round trip and deliberate failure tests. This page closes the prototype: what it demonstrated, what a production service would need, and the known limitations.
 
 ## Final architecture at a glance
 
@@ -69,9 +69,29 @@ Route v1 failed in several ways: packets unknown to the relayer (doc 13), packet
 | Monitoring | Canary, quorum view, public dashboard | Same, plus alerting (doc 16 table) and a watchdog that restarts the relayer once a dropped attestor answers |
 | Operations | Manual upgrades, snapshot-window rule | Same rules, written runbooks, a tested restore of the relayer database |
 
+## Zenith Testnet migration (December 2026)
+
+On 16 December 2026 Zenith Testnet moved to the official Canton TestNet, as a new chain with a new chain id: 936486 instead of 936485. Contracts and clients on the old chain did not carry over, including those of the official pilot. We redeployed the Zenith side of route v2 on 20 December 2026 and created a new client pair. The contracts on XRPL EVM Testnet are the same as before.
+
+| Item | Current value |
+| --- | --- |
+| Zenith Testnet chain id | 936486 |
+| Client id, both chains | `cli-1449000-936486` |
+| ICS26 router, Zenith Testnet | `0x538c3b21e406bC9FeADdf4a4F88DEa51f72d6188` |
+| CIT token, Zenith Testnet | `0x021FB7558389b1225EDB55306CDfaDa56C8483A1` |
+| ICS26 router, XRPL EVM Testnet | `0x2DB42e8d5113f37528E75631619914ec94B8976c` (unchanged) |
+| CIT token, XRPL EVM Testnet | `0xa27A98FD7716E608857F75E899C9bb3B21fc26D7` (unchanged) |
+| Explorer | [explorer.zenith.network](https://explorer.zenith.network) |
+
+- The new Zenith router has the same address as the retired route v1 router ([doc 10](10-results.md)). They are different deployments on different chains.
+- The quorum is still 2-of-3. The attestors that watch Zenith kept their names, `attestor-936485-1/2/3`.
+- The gap shows as an incident in the public canary.
+- The exporter took the chain of a remote attestor from its name, so it listed one of them under the old chain. It now uses the chain the CLI reports.
+- Results and failure tests in this repository were measured on the old chain.
+
 ## If Zenith Testnet resets
 
-A testnet reset wipes our contracts and the IBC clients on Zenith. The XRPL EVM side survives, but its client points to a chain that no longer exists. To bring the route back:
+This happened once, in December 2026 (see above). A testnet reset wipes our contracts and the IBC clients on Zenith. The XRPL EVM side survives, but its client points to a chain that no longer exists. To bring the route back:
 
 1. Stop the relayer, watcher and canary timer, and add a planned window to `planned.json` so the gap is not counted as an incident.
 2. Redeploy the IBC stack and the CIT IFT on Zenith (doc 04), and fund the wallets again (doc 03).

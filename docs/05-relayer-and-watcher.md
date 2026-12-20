@@ -8,7 +8,7 @@
 ./scripts/05-relayer.sh start
 ```
 
-Expected:
+Expected (recorded on route v1, before Zenith Testnet changed its chain id to 936486):
 
 ```
   ok ChainsConnected:[1449000 936485]

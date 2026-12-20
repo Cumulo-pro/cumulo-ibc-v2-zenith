@@ -11,9 +11,9 @@ XRPL_RPC="${XRPL_RPC:-https://json-rpc.xrpl.cumulo.com.es}"
 XRPL_WS="${XRPL_WS:-wss://ws.xrpl.cumulo.com.es}"
 
 # --- Chain B: Zenith Testnet (no public websocket) ----------------------------
-ZENITH_CHAIN_ID=936485
+ZENITH_CHAIN_ID=936486
 ZENITH_RPC="${ZENITH_RPC:-https://rpc.testnet.zenith.network}"
-ZENITH_EXPLORER="https://explorer.testnet.zenith.network"
+ZENITH_EXPLORER="https://explorer.zenith.network"
 ZENITH_API="$ZENITH_EXPLORER/api"
 
 A=$XRPL_CHAIN_ID

@@ -27,7 +27,9 @@ flowchart LR
 | `attestor-936485-1` (Zenith) | attestor host | local file on the attestor host |
 | the other four | relayer host, in-process | local files |
 
-The attestor keys did not change, so their addresses did not change and the light clients were not touched.
+Zenith Testnet is now chain 936486. The attestor kept its original name, `attestor-936485-1`: names are free labels, and the chain comes from the attestor configuration.
+
+The attestor keys did not change in this step, so their addresses did not change and the light clients were not touched.
 
 ## Why nginx in front
 

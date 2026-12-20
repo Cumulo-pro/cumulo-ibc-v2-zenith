@@ -19,9 +19,9 @@ LAT_WINDOW = int(os.environ.get("LAT_WINDOW", "20"))
 SERVICES = os.environ.get("SERVICES", "ibc-zxrpl-relayer,ibc-zxrpl-watcher,ibc-zxrpl-canary.timer").split(",")
 CHAINS = {  # chain_id -> (name, rpc, native denom)
     "1449000": ("xrplevm-testnet", os.environ.get("XRPL_RPC", "https://json-rpc.xrpl.cumulo.com.es"), "XRP"),
-    "936485": ("zenith-testnet", os.environ.get("ZENITH_RPC", "https://rpc.testnet.zenith.network"), "ZTH"),
+    "936486": ("zenith-testnet", os.environ.get("ZENITH_RPC", "https://rpc.testnet.zenith.network"), "ZTH"),
 }
-WATCHED_CHAIN = "936485"
+WATCHED_CHAIN = "936486"
 # Optional: re-export selected metrics from the current IBC CLI's own /metrics
 # (signer latency per signer, attestations, event stream health, gas). Empty = off.
 CLI_METRICS = os.environ.get("CLI_METRICS", "")
@@ -29,12 +29,12 @@ CLI_KEEP = re.compile(r"^(?:# (?:HELP|TYPE) )?(signer_operation_\w*|attestation_
                       r"packet_poll_last_success_timestamp_seconds|excessive_relay_latency_total|evm_gas_\w*|latest_height\w*)\b")
 CLI_NOISE = re.compile(r',?otel_scope_(?:name|schema_url|version)="[^"]*"')
 WALLETS = os.environ.get("WALLETS", "deployer,relayer").split(",")
-# Attestor quorum view (needs CLI_METRICS). Threshold per chain, e.g. "1449000=2,936485=2";
+# Attestor quorum view (needs CLI_METRICS). Threshold per chain, e.g. "1449000=2,936486=2";
 # signer kind per remote attestor, e.g. "attestor-1449000-1=kms" (default: local).
 QUORUM = dict(x.split("=", 1) for x in os.environ.get("QUORUM", "").split(",") if "=" in x)
 ATTESTOR_SIGNERS = dict(x.split("=", 1) for x in os.environ.get("ATTESTOR_SIGNERS", "").split(",") if "=" in x)
 RELAYER_UNIT = os.environ.get("RELAYER_UNIT", next((x for x in SERVICES if "relayer" in x), ""))
-CHAIN_LABEL = {"1449000": "XRPL EVM Testnet", "936485": "Zenith Testnet"}
+CHAIN_LABEL = {"1449000": "XRPL EVM Testnet", "936486": "Zenith Testnet"}
 ATT_STATE = os.environ.get("ATT_STATE", f"{LOG_DIR}/exporter-attestors.state.json")
 # Planned tests: JSON list of {"start": unix, "end": unix, "note": "..."}; canary runs
 # inside a window are shown as planned and never counted as incidents.
@@ -338,12 +338,14 @@ def attestor_view(cli, now):
     """Quorum margin per chain. Raw CLI counters restart with the relayer, so they describe the
     attestors in use since the last relayer start; cumulative totals are kept in a state file."""
     raw = {}   # attestor -> [ok, error] since relayer start
+    seen = {}  # attestor -> chain it watches, as reported by the CLI
     for line in cli.splitlines():
         m = PROM.match(line)
         if not m or m.group(1) != "attestor_operation_milliseconds_count":
             continue
         lab = dict(LAB.findall(m.group(2)))
         res = "ok" if lab.get("result") == "ok" else "error"
+        if lab.get("chain_id"): seen[lab.get("attestor", "?")] = lab["chain_id"]
         raw.setdefault(lab.get("attestor", "?"), [0, 0])[res == "error"] += float(m.group(3))
     try:
         st = json.load(open(ATT_STATE))
@@ -359,6 +361,7 @@ def attestor_view(cli, now):
         if d_ok > 0: a["ok_total"] += int(d_ok); a["last_ok_ts"] = int(now)
         if d_err > 0: a["error_total"] += int(d_err); a["last_error_ts"] = int(now)
         a["prev_ok"], a["prev_err"] = ok, err
+        if name in seen: a["chain"] = seen[name]
     for name, a in st.items():   # attestors that vanished from the counters: relayer restarted without them
         if not name.startswith("_") and name not in raw:
             a["prev_ok"] = a["prev_err"] = 0
@@ -370,7 +373,10 @@ def attestor_view(cli, now):
 
     chains = {}
     for a in configured_attestors():
-        chains.setdefault(a["chainId"], []).append(a)
+        # Remote attestors have no chainId in the config and their name may carry an old chain id
+        # (names outlive a chain id change), so the chain reported by the CLI goes first.
+        cid = st.get(a["name"], {}).get("chain") or a["chainId"]
+        chains.setdefault(cid, []).append(a)
     out = []
     for cid, atts in chains.items():
         traffic = any(raw.get(a["name"], [0, 0])[0] > 0 for a in atts)

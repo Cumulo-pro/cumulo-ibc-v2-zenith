@@ -1,6 +1,6 @@
 # 12. Route v2: current CLI, finality offset 0 and Cosmos KMS
 
-> **Historical: route v2, initial stage (27 Nov 2026).** How route v2 was built: current CLI, `finalityOffset: 0`, Cosmos KMS. At this stage all six attestors ran inside the relayer process and route v1 still ran alongside. The current architecture adds the standalone attestor ([doc 14](14-standalone-attestor.md)) and the XRPL EVM failover proxy ([doc 15](15-xrpl-failover-proxy.md)); route v1 was retired on 2 Dec 2026 ([doc 17](17-prototype-summary.md)).
+> **Historical: route v2, initial stage (27 Nov 2026).** How route v2 was built: current CLI, `finalityOffset: 0`, Cosmos KMS. At this stage all six attestors ran inside the relayer process and route v1 still ran alongside. The current architecture adds the standalone attestor ([doc 14](14-standalone-attestor.md)) and the XRPL EVM failover proxy ([doc 15](15-xrpl-failover-proxy.md)); route v1 was retired on 2 Dec 2026 ([doc 17](17-prototype-summary.md)). Addresses and client ids are those of chain 936485, replaced in December 2026 ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)).
 
 Route v1 (docs 1 to 11) runs the CLI from the original PoC commit. Route v2 is a second, independent XRPL EVM Testnet ↔ Zenith Testnet route that follows the production guidance of the IBC CLI as closely as a lab allows:
 

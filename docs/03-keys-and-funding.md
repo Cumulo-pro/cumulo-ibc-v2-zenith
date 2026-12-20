@@ -16,9 +16,9 @@ Creates, in `~/.ibc-zxrpl`:
 | `deployer` | Deploys contracts, owns the IFT token | Both chains |
 | `relayer` | Submits recv, ack and timeout transactions | Both chains |
 | `attestor-1449000-1/2/3` | Watch XRPL EVM, sign for the client on Zenith | No |
-| `attestor-936485-1/2/3` | Watch Zenith, sign for the client on XRPL EVM | No |
+| `attestor-936486-1/2/3` | Watch Zenith, sign for the client on XRPL EVM | No |
 
-`--populate-config` only adds the keys to the `signers` block. The `attestors` block (which chain each attestor watches) is generated later by `render-config` from the deployed clients, so the key names are free.
+`--populate-config` only adds the keys to the `signers` block. The `attestors` block (which chain each attestor watches) is generated later by `render-config` from the deployed clients, so the key names are free. Our own route still uses the names `attestor-936485-1/2/3`, from before Zenith Testnet changed its chain id ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)).
 
 The script also binds the CLI server to `127.0.0.1:3100` (the default is `0.0.0.0:3000`) and sets the keystore to mode 700.
 
@@ -28,7 +28,7 @@ The script also binds the CLI server to `127.0.0.1:3100` (the default is `0.0.0.
 ./scripts/02-fund.sh   # shows balances and what is missing
 ```
 
-**Zenith (ZTH):** the faucet at `https://explorer.testnet.zenith.network/faucet` requires GitHub sign-in and gives 1 ZTH per GitHub account every 24 hours. The API used by the PoC no longer accepts requests from outside the page. 1 ZTH is enough for many deployments, so split it from the deployer to the relayer:
+**Zenith (ZTH):** the faucet at `https://explorer.zenith.network/faucet` requires GitHub sign-in and gives 1 ZTH per GitHub account every 24 hours. The API used by the PoC no longer accepts requests from outside the page. 1 ZTH is enough for many deployments, so split it from the deployer to the relayer:
 
 ```bash
 IBC=~/ibc-zenith-poc/bin/ibc

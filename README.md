@@ -11,7 +11,7 @@
 
 </div>
 
-An independent IBC v2 route designed, deployed, operated and failure-tested by Cumulo between **XRPL EVM Testnet** (chain 1449000) and **Zenith Testnet** (chain 936485, the EVM layer of the Canton Network). Both ends run the Solidity IBC v2 stack, each light client trusts a 2-of-3 attestor quorum, and an hourly synthetic round trip (the canary) checks the route end to end in public.
+An independent IBC v2 route designed, deployed, operated and failure-tested by Cumulo between **XRPL EVM Testnet** (chain 1449000) and **Zenith Testnet** (chain 936486, the EVM layer of the Canton Network). Both ends run the Solidity IBC v2 stack, each light client trusts a 2-of-3 attestor quorum, and an hourly synthetic round trip (the canary) checks the route end to end in public.
 
 This is an experimental testnet deployment. It is not affiliated with the official Zenith IBC pilot developed by the Cosmos team.
 
@@ -23,13 +23,28 @@ What changed in each stage of the project, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **2.3** (current) | 14 December 2026 | Public health monitor for every IBC v2 route on Zenith Testnet |
+| **2.4** (current) | 20 December 2026 | Route redeployed on the new Zenith Testnet, chain 936486 |
+| **2.3** | 14 December 2026 | Public health monitor for every IBC v2 route on Zenith Testnet |
 | **2.2** | 2 December 2026 | Failure tests, quorum view, route v1 retired, prototype complete |
 | **2.1** | November 2026 | Standalone attestor on a separate provider and XRPL EVM failover proxy |
 | **2.0** | 27 November 2026 | Route v2: current CLI, `finalityOffset: 0` and Cosmos KMS |
 | **1.0** | 25 November 2026 | Route v1 with the pilot CLI, watcher, services, metrics and canary |
 
 <details open>
+<summary><b>Version 2.4 (20 December 2026)</b></summary>
+
+Zenith Testnet moved to the official Canton TestNet on 16 December 2026 and changed its chain id from 936485 to 936486. The route is back on the new chain ([doc 17](docs/17-prototype-summary.md#zenith-testnet-migration-december-2026)).
+
+**➕ Added**
+- New ICS26 router and CIT token on Zenith, and a new client pair: `cli-1449000-936486`. The XRPL EVM contracts did not change.
+
+**🔼 Improved**
+- Scripts, units and reference documents use the new chain id and the new explorer. Historical documents keep the old values.
+- The exporter takes the chain of each attestor from the CLI metrics, not from its name.
+
+</details>
+
+<details>
 <summary><b>Version 2.3 (14 December 2026)</b></summary>
 
 From one route to all of them. The route itself has not changed.
@@ -120,12 +135,12 @@ The data comes from open endpoints that anyone can query or scrape: [/v2/metrics
 </a>
 
 - **Status per route:** active, idle, stuck, expired, frozen or unknown, with the rules published on the page.
-- **Trust model:** attestors and threshold of each light client, or validator signatures for the Besu routes.
+- **Trust model:** attestors and threshold of each light client.
 - **Packets:** sent, received, acked, timed out and pending, with daily values for the last 30 days.
 
 Everything is read from the public Zenith JSON-RPC, so packets pending on the other chain towards Zenith are not visible. The data is open: [/zenith/routes.json](https://ibcv2-metrics.cumulo.me/zenith/routes.json) and [/zenith/metrics](https://ibcv2-metrics.cumulo.me/zenith/metrics) (Prometheus).
 
-<sub>Zenith routes monitor, December 2026.</sub>
+<sub>Zenith routes monitor, 20 December 2026. After the move to the new chain, ours is the only route it lists.</sub>
 
 ---
 
@@ -154,7 +169,7 @@ flowchart LR
   subgraph XRPL["XRPL EVM Testnet (1449000)"]
     RA["ICS26 router · attestation client<br/>(tracks Zenith, 2-of-3) · IFT CIT"]
   end
-  subgraph ZEN["Zenith Testnet (936485)"]
+  subgraph ZEN["Zenith Testnet (936486)"]
     RB["ICS26 router · attestation client<br/>(tracks XRPL EVM, 2-of-3) · IFT CIT"]
   end
   subgraph P1["Relayer host · provider 1"]
@@ -183,7 +198,7 @@ Tokens move with IFT: burned on the source chain, minted on the destination, min
 
 ## 📈 Results
 
-Observed with the hourly canary, one CIT XRPL EVM → Zenith → XRPL EVM. These are operating results over different periods, not a controlled benchmark.
+Observed with the hourly canary, one CIT XRPL EVM → Zenith → XRPL EVM. These are operating results over different periods, not a controlled benchmark. They were measured before Zenith Testnet moved to chain 936486.
 
 | | Route v1 (pilot CLI, 26 Nov to 2 Dec 2026) | Route v2 (current CLI, from 28 Nov 2026) |
 |---|---|---|

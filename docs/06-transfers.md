@@ -22,6 +22,8 @@ Relay within the packet timeout (15 minutes by default). After that, the relay c
 
 ## Packet record
 
+Recorded on route v1, before Zenith Testnet changed its chain id to 936486:
+
 ```json
 {
   "state": "PACKET_STATE_SUCCEEDED",
