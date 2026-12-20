@@ -1,6 +1,6 @@
 # 1. Architecture
 
-> **Historical: route v1 architecture.** The concepts (attestation light clients, packet flow, relaying by direction) still apply. The deployment shown here, with all six attestors on the relayer host, was replaced: see the current architecture in the [README](../README.md#current-architecture) and [doc 14](14-standalone-attestor.md).
+> **Historical: route v1 architecture.** The concepts (attestation light clients, packet flow, relaying by direction) still apply. The deployment shown here, with all six attestors on the relayer host, was replaced: see the current architecture in the [README](../README.md#-architecture) and [doc 14](14-standalone-attestor.md).
 
 ## Why attestation light clients
 
