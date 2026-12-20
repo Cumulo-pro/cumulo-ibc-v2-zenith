@@ -1,0 +1,38 @@
+# Load it with rule_files in prometheus.yml.
+# To watch one route only, add {client="<client id>"} to the route metrics.
+groups:
+  - name: zenith_ibc_routes
+    rules:
+      - alert: ZenithIbcDataStale
+        expr: zenith_ibc_up == 0 or absent(zenith_ibc_up)
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "The monitor data is old or missing. Route alerts are not reliable."
+
+      - alert: ZenithIbcClientFrozen
+        expr: zenith_ibc_route_frozen == 1
+        labels: { severity: critical }
+        annotations:
+          summary: "Light client {{ $labels.client }} ({{ $labels.counterparty }}) is frozen."
+
+      - alert: ZenithIbcRouteStuck
+        expr: zenith_ibc_route_status == 4
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Route {{ $labels.client }} ({{ $labels.counterparty }}) has a packet without ack or timeout for more than 30 minutes."
+
+      - alert: ZenithIbcPacketExpired
+        expr: zenith_ibc_route_expired_unrefunded > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Route {{ $labels.client }} ({{ $labels.counterparty }}) has {{ $value }} expired packets not yet timed out on Zenith."
+
+      - alert: ZenithIbcRouteUnknown
+        expr: zenith_ibc_route_status == 0
+        for: 15m
+        labels: { severity: info }
+        annotations:
+          summary: "Light client {{ $labels.client }} ({{ $labels.counterparty }}) cannot be read."

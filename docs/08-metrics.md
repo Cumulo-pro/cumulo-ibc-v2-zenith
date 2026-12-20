@@ -64,7 +64,7 @@ The route v1 endpoints (`/metrics`, `/canary.json` without `/v2`) stopped when r
 
 ## All IBC v2 routes on Zenith
 
-A separate indexer, public since 14 Dec 2026, watches every IBC v2 route on Zenith Testnet, not only ours. The routers it watches are listed in the JSON. Until Zenith Testnet moved to a new chain in December 2026 they were the official pilot router and the Cumulo router; since then, only the Cumulo router ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)). It reads router events and light client views from the public Zenith JSON-RPC every minute. It needs no access to the other chains, so packets pending on the counterparty side towards Zenith are not visible. The page is [cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes).
+A separate indexer, public since 14 Dec 2026, watches every IBC v2 route on Zenith Testnet, not only ours. The routers it watches are listed in the JSON. Until Zenith Testnet moved to a new chain in December 2026 they were the official pilot router and the Cumulo router; since then, only the Cumulo router ([doc 17](17-prototype-summary.md#zenith-testnet-migration-december-2026)). It reads router events and light client views from the public Zenith JSON-RPC every minute. It needs no access to the other chains, so packets pending on the counterparty side towards Zenith are not visible. The page is [cumulo.pro/services/ibc/zenith-routes](https://cumulo.pro/services/ibc/zenith-routes). Full reference, example script and alert rules: [`zenith-monitor/`](../zenith-monitor/README.md).
 
 | Endpoint | Content |
 | --- | --- |

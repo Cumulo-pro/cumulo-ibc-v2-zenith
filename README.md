@@ -41,6 +41,7 @@ Zenith Testnet moved to the official Canton TestNet on 16 December 2026 and chan
 **🔼 Improved**
 - Scripts, units and reference documents use the new chain id and the new explorer. Historical documents keep the old values.
 - The exporter takes the chain of each attestor from the CLI metrics, not from its name.
+- The Zenith routes monitor has its own documentation and examples in [`zenith-monitor/`](zenith-monitor/README.md): rules, JSON and metrics reference, alert rules.
 
 </details>
 
@@ -138,7 +139,7 @@ The data comes from open endpoints that anyone can query or scrape: [/v2/metrics
 - **Trust model:** attestors and threshold of each light client.
 - **Packets:** sent, received, acked, timed out and pending, with daily values for the last 30 days.
 
-Everything is read from the public Zenith JSON-RPC, so packets pending on the other chain towards Zenith are not visible. The data is open: [/zenith/routes.json](https://ibcv2-metrics.cumulo.me/zenith/routes.json) and [/zenith/metrics](https://ibcv2-metrics.cumulo.me/zenith/metrics) (Prometheus).
+Everything is read from the public Zenith JSON-RPC, so packets pending on the other chain towards Zenith are not visible. The data is open: [/zenith/routes.json](https://ibcv2-metrics.cumulo.me/zenith/routes.json) and [/zenith/metrics](https://ibcv2-metrics.cumulo.me/zenith/metrics) (Prometheus). Rules, field reference and examples: [`zenith-monitor/`](zenith-monitor/README.md).
 
 <sub>Zenith routes monitor, 20 December 2026. After the move to the new chain, ours is the only route it lists.</sub>
 
@@ -257,6 +258,13 @@ Start with **[17. Prototype summary](docs/17-prototype-summary.md)**. Each docum
 - [8. Metrics and dashboard](docs/08-metrics.md)
 - [9. Findings and troubleshooting](docs/09-findings.md)
 
+**Zenith routes monitor**
+
+- [Overview](zenith-monitor/README.md)
+- [Methodology](zenith-monitor/docs/01-methodology.md)
+- [JSON reference](zenith-monitor/docs/02-json-reference.md)
+- [Prometheus metrics](zenith-monitor/docs/03-metrics.md)
+
 **Historical: how the routes were built**
 
 - [1. Architecture (route v1)](docs/01-architecture.md)
@@ -276,6 +284,7 @@ Start with **[17. Prototype summary](docs/17-prototype-summary.md)**. Each docum
 | `systemd/` | Units and drop-ins for both routes and the standalone attestor |
 | `nginx/` | Public metrics endpoint and the attestor gRPC endpoint |
 | `dashboard/` | Self-contained HTML/JS section that renders the metrics (live at [cumulo.pro/services/ibc/ibcv2](https://cumulo.pro/services/ibc/ibcv2)) |
+| `zenith-monitor/` | Monitor for every Zenith route: methodology, JSON and metrics reference, example script, Prometheus and alert rules |
 | `tools/` | EVM address of a KMS key, router activity scan |
 | `examples/` | Planned test windows for the exporter |
 | `assets/` | Banner, social preview and dashboard screenshots |
